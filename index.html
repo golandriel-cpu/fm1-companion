@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4e4e1">
+<meta name="robots" content="noindex">
+<title>fm-1 companion: testseite</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%23111'/%3E%3Ccircle cx='4' cy='4' r='2' fill='%23ff4f00'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>fm-1 companion</h1>
+  <span>testseite</span>
+</header>
+
+<main>
+  <section aria-labelledby="t-emu">
+    <div class="head">
+      <h2 id="t-emu"><b>01</b> emulator</h2>
+      <p>Tippe auf <i>Start</i> und spiele ein paar Tasten. Hochkant sind sie klein, im Vollbild quer größer.</p>
+    </div>
+    <div class="emu" id="emu">
+      <iframe id="frame" title="FM-1 Emulator mit Original-Firmware V15"
+        src="https://joakimeriksson.github.io/fm1-emu/?embed=1&amp;fw=mvave-v15&amp;mhz=100"
+        allow="autoplay; midi; fullscreen"></iframe>
+      <button class="exit" id="exit" type="button">schließen</button>
+    </div>
+    <div class="row">
+      <button class="btn dark" id="full" type="button">vollbild quer</button>
+      <button class="btn" id="reload" type="button">neu laden</button>
+    </div>
+    <p class="note">Braucht Internet. Bleibt das Feld leer, <a href="https://joakimeriksson.github.io/fm1-emu/?embed=1&amp;fw=mvave-v15" target="_blank" rel="noopener">öffne den Emulator direkt</a>.
+      Emulator: <a href="https://github.com/joakimeriksson/fm1-emu" target="_blank" rel="noopener">joakimeriksson/fm1-emu</a>.</p>
+  </section>
+
+  <section aria-labelledby="t-midi">
+    <div class="head">
+      <h2 id="t-midi"><b>02</b> midi-eingang</h2>
+      <p>Zeigt, was der FM-1 per USB schickt. Tasten im Emulator oben erscheinen hier nicht.</p>
+    </div>
+    <div class="row">
+      <button class="btn accent" id="connect" type="button">midi verbinden</button>
+      <button class="btn" id="demo" type="button">testsignal</button>
+    </div>
+    <p class="state" id="state" role="status">noch nicht verbunden</p>
+
+    <div class="panel">
+      <div class="big">
+        <small id="bigcap">letzter ton</small>
+        <output id="note">--</output>
+      </div>
+      <dl>
+        <div><dt>gehalten</dt><dd id="held">0</dd></div>
+        <div><dt>anschlag</dt><dd id="vel">--</dd></div>
+        <div><dt>kanal</dt><dd id="chan">--</dd></div>
+        <div><dt>midi-nr.</dt><dd id="num">--</dd></div>
+      </dl>
+    </div>
+
+    <div class="loghead">
+      <h3>signale <span id="count">0</span></h3>
+      <button class="link" id="clear" type="button">leeren</button>
+    </div>
+    <ol class="log" id="log"><li class="empty">Noch keine Signale.</li></ol>
+    <p class="note">Taktsignale (clock) werden nur gezählt: <span id="clock">0</span></p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
