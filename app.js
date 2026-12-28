@@ -31,6 +31,23 @@ const leave = () => {
 $("exit").onclick = leave;
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) leave(); });
 
+/* Prüfton ohne Emulator: trennt "Gerät ist stumm" von "Emulator ist stumm" */
+let audio = null;
+$("beep").onclick = async () => {
+  audio ||= new AudioContext();
+  await audio.resume();
+  const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime;
+  osc.type = "triangle";
+  osc.frequency.value = 440;
+  vol.gain.setValueAtTime(0, t);
+  vol.gain.linearRampToValueAtTime(0.4, t + 0.02);
+  vol.gain.setValueAtTime(0.4, t + 0.6);
+  vol.gain.linearRampToValueAtTime(0, t + 0.8);
+  osc.connect(vol).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + 0.85);
+};
+
 /* ---------- 02 midi ---------- */
 const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "Ais", "H"];
 const noteName = (n) => NAMES[n % 12] + (Math.floor(n / 12) - 1);   // 60 = C4, wie am FM-1

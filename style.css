@@ -34,6 +34,7 @@ iframe { display: block; width: 100%; height: 684px; border: 0; }
 .btn.dark { background: var(--ink); color: var(--white); box-shadow: 0 4px 0 var(--mid); }
 .btn.accent { background: var(--orange); }
 .btn:disabled { background: var(--bg); color: var(--mid); border-color: var(--line); box-shadow: none; cursor: default; }
+.hint { font-size: 13px; line-height: 1.4; align-self: center; }
 .note { color: var(--mid); font-size: 13px; margin-top: 20px; max-width: 64ch; }
 .state { margin: 20px 0; padding-left: 12px; border-left: 4px solid var(--line); max-width: 60ch; }
 .state.ok { border-color: var(--ink); }
