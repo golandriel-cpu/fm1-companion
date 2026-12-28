@@ -31,21 +31,61 @@ const leave = () => {
 $("exit").onclick = leave;
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) leave(); });
 
-/* Prüfton ohne Emulator: trennt "Gerät ist stumm" von "Emulator ist stumm" */
-let audio = null;
-$("beep").onclick = async () => {
+/* Tontest ohne Emulator über zwei Wege: hoch = Web Audio (so klingt auch die Übungstastatur),
+   tief = Audiodatei (wie Musik auf jeder anderen Seite). Darunter steht, ob Chrome wirklich abspielt. */
+let audio = null, fileTone = null;
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function toneFile(freq, seconds, rate = 22050) {
+  const n = Math.round(rate * seconds), v = new DataView(new ArrayBuffer(44 + 2 * n));
+  const text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, 2 * rate, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, 2 * n, true);
+  for (let i = 0; i < n; i++) {
+    const fade = Math.min(1, i / 500, (n - i) / 500);
+    v.setInt16(44 + 2 * i, 16000 * fade * Math.sin(2 * Math.PI * freq * i / rate), true);
+  }
+  return URL.createObjectURL(new Blob([v], { type: "audio/wav" }));
+}
+
+async function highTone() {
   audio ||= new AudioContext();
-  await audio.resume();
+  await Promise.race([audio.resume(), wait(1500)]);
+  if (audio.state !== "running") return `startet nicht (${audio.state})`;
   const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime;
   osc.type = "triangle";
-  osc.frequency.value = 440;
+  osc.frequency.value = 880;
   vol.gain.setValueAtTime(0, t);
-  vol.gain.linearRampToValueAtTime(0.4, t + 0.02);
-  vol.gain.setValueAtTime(0.4, t + 0.6);
-  vol.gain.linearRampToValueAtTime(0, t + 0.8);
+  vol.gain.linearRampToValueAtTime(0.5, t + 0.02);
+  vol.gain.setValueAtTime(0.5, t + 1);
+  vol.gain.linearRampToValueAtTime(0, t + 1.1);
   osc.connect(vol).connect(audio.destination);
   osc.start(t);
-  osc.stop(t + 0.85);
+  osc.stop(t + 1.2);
+  await wait(1300);
+  return audio.currentTime - t > 0.5 ? "" : "bleibt stehen";
+}
+
+async function lowTone() {
+  fileTone ||= new Audio(toneFile(440, 1.2));
+  fileTone.currentTime = 0;
+  try { await Promise.race([fileTone.play(), wait(1500)]); } catch (e) { return `startet nicht (${e.name})`; }
+  await wait(1000);
+  return fileTone.currentTime > 0.3 ? "" : "bleibt stehen";
+}
+
+$("beep").onclick = async () => {
+  const out = $("sound"), say = (text, kind = "") => { out.hidden = false; out.textContent = text; out.className = "state " + kind; };
+  $("beep").disabled = true;
+  try {
+    say("hoher ton …");
+    const high = await highTone().catch((e) => `Fehler (${e.name})`);
+    say("tiefer ton …");
+    const low = await lowTone();
+    if (!high && !low) say(`Chrome hat beide Töne abgespielt (${audio.sampleRate} Hz). Hast du nichts gehört, ist der Ton auf dem Weg zum Lautsprecher stumm: Medienlautstärke, Bluetooth oder stummgeschaltete Website.`, "ok");
+    else say(`Hoher Ton: ${high || "abgespielt"}. Tiefer Ton: ${low || "abgespielt"}.`, "bad");
+  } finally { $("beep").disabled = false; }
 };
 
 /* ---------- 02 midi ---------- */
