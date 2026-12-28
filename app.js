@@ -59,7 +59,7 @@ function pickSound(id) {
 function free() {
   app.innerHTML = `<header><a class="back" href="#/">← zurück</a>${midiButton()}</header>
     <main class="step"><h2>frei spielen</h2>${soundRow()}</main>
-    <div class="dock with-keys"><p class="say" id="say" role="status">Spiel eine Taste.</p><div id="kbd"></div></div>`;
+    <div class="dock with-keys is-free"><p class="say" id="say" role="status">Spiel eine Taste.</p><div id="kbd"></div></div>`;
   mountKeyboard({ octaves: true });
   keyboard.names = true; keyboard.draw();
   keyboard.onnote = (n) => say(noteName(n));
@@ -105,6 +105,17 @@ function lessonStep(lesson, at) {
 let next = () => {}, cleanup = null;
 
 /* ---------- Rahmen ---------- */
+// Der Inhalt soll ohne Scrollen passen: in Stufen enger setzen, bis nichts übersteht
+function fit() {
+  const main = app.querySelector(".step");
+  if (!main) return;
+  for (let level = 0; level <= 3; level++) {
+    app.dataset.fit = level;
+    if (main.scrollHeight <= main.clientHeight) break;
+  }
+}
+addEventListener("resize", fit);
+document.fonts?.ready.then(fit);
 app.addEventListener("click", (e) => {
   const t = e.target.closest("[data-act],[data-sound]");
   if (!t) return;
@@ -120,7 +131,7 @@ function route() {
   if (lesson) lessonStep(lesson, Math.max(0, Math.min(lesson.steps.length - 1, (parseInt(b, 10) || 1) - 1)));
   else if (a === "frei") free();
   else home();
-  scrollTo(0, 0);
+  fit();
 }
 addEventListener("hashchange", route);
 route();

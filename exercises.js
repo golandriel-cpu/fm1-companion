@@ -29,6 +29,8 @@ export function onSliders(root, change) {
     change(id, c.map ? c.map(v) : v, e.target);
   });
 }
+// Aktuelle Silbe in die Mitte des Textfelds holen, ohne dass die Seite sich bewegt
+const follow = (word) => { if (word) { const box = word.closest(".lyrics"); box.scrollTop = word.offsetTop - (box.clientHeight - word.offsetHeight) / 2; } };
 const lyrics = (song) => `<div class="lyrics">${song.map((line) => `<p>${line.map(([t]) =>
   `<span>${t.replace("-", "")}</span>${t.endsWith("-") ? "-" : " "}`).join("")}</p>`).join("")}</div>`;
 
@@ -74,7 +76,7 @@ export const EXERCISES = {
     const ask = () => {
       keyboard.mark(s.hints || wrong > 1 ? { [notes[i]]: "hint" } : {});
       words.forEach((w, k) => w.classList.toggle("now", k === i));
-      words[i]?.scrollIntoView({ block: "center" });
+      follow(words[i]);
       const long = flat?.[i][2] > 1 ? " Lang halten." : "";
       return `Spiel ${noteName(notes[i])}.${long}`;
     };
@@ -106,7 +108,7 @@ export const EXERCISES = {
       if (!song[i]) { stop(); finish("Das war’s. Ein zweites Mal hören hilft."); return; }
       keyboard.mark({ [song[i][1]]: "hint" });
       words.forEach((w, k) => w.classList.toggle("now", k === i));
-      words[i].scrollIntoView({ block: "center" });
+      follow(words[i]);
       say(`${noteName(song[i][1])}${song[i][2] > 1 ? ", lang" : ""}`);
     });
     const stop = () => { clock.stop(); button.textContent = "▶ vorspielen"; keyboard.mark({}); words.forEach((w) => w.classList.remove("now")); };
