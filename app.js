@@ -1,192 +1,185 @@
-"use strict";
-const $ = (id) => document.getElementById(id);
+import { noteName, SOUNDS, currentSound, setSound, midi, connectMidi } from "./music.js";
+import { Keyboard } from "./keyboard.js";
+import { panel } from "./panel.js";
+import lesson01 from "./lesson01.js";
 
-/* ---------- 01 emulator ---------- */
-const emu = $("emu"), frame = $("frame"), src = frame.src;
-$("reload").onclick = () => { frame.src = src; };
-// Springt im Emulator zu einer Stelle. Solange die Adresse sonst gleich bleibt, startet er dabei nicht neu;
-// deshalb steht der Takt (mhz) schon in der Adresse, der Emulator ergänzt ihn sonst selbst.
-const jump = (id) => frame.contentWindow.location.replace(`${src}#${id}`);
-// Drehen und Vollbild ändern die Größe in mehreren Schritten: erst springen, wenn Ruhe ist.
-let timer = 0;
-const settle = () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => jump(emu.classList.contains("on") ? "panel" : "play"), 600);
-};
-addEventListener("resize", () => { if (emu.classList.contains("on")) settle(); });
-$("full").onclick = async () => {
-  emu.classList.add("on");
-  try {
-    await emu.requestFullscreen({ navigationUI: "hide" });
-    await screen.orientation.lock("landscape");
-  } catch { /* ohne Vollbild oder Drehsperre füllt der Emulator trotzdem das Fenster */ }
-  settle();
-};
-const leave = () => {
-  if (!emu.classList.contains("on")) return;
-  emu.classList.remove("on");
-  if (document.fullscreenElement) document.exitFullscreen();
-  settle();
-};
-$("exit").onclick = leave;
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) leave(); });
+const LESSONS = [lesson01, { id: 2, title: "töne finden, c bis h" }, { id: 3, title: "alle meine entchen" }, { id: 4, title: "akkorde, arpeggiator" },
+  { id: 5, title: "rhythmus, sequencer" }, { id: 6, title: "effekte, klang formen" }, { id: 7, title: "mein erster song" }];
+const app = document.getElementById("app");
+const two = (n) => String(n).padStart(2, "0");
 
-/* Tontest ohne Emulator über zwei Wege: hoch = Web Audio (so klingt auch die Übungstastatur),
-   tief = Audiodatei (wie Musik auf jeder anderen Seite). Darunter steht, ob Chrome wirklich abspielt. */
-let audio = null, fileTone = null;
-const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+/* ---------- Fortschritt: { "1": { done: [0, 1, …], at: 3 } } ---------- */
+const KEY = "fm1-companion";
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* dann eben ohne */ }
+const of = (id) => (progress[id] ||= { done: [], at: 0 });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch { /* privater Modus */ } };
 
-function toneFile(freq, seconds, rate = 22050) {
-  const n = Math.round(rate * seconds), v = new DataView(new ArrayBuffer(44 + 2 * n));
-  const text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
-  text(0, "RIFF"); v.setUint32(4, 36 + 2 * n, true); text(8, "WAVEfmt "); v.setUint32(16, 16, true);
-  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, 2 * rate, true);
-  v.setUint16(32, 2, true); v.setUint16(34, 16, true); text(36, "data"); v.setUint32(40, 2 * n, true);
-  for (let i = 0; i < n; i++) {
-    const fade = Math.min(1, i / 500, (n - i) / 500);
-    v.setInt16(44 + 2 * i, 16000 * fade * Math.sin(2 * Math.PI * freq * i / rate), true);
-  }
-  return URL.createObjectURL(new Blob([v], { type: "audio/wav" }));
+let keyboard = null;
+const mountKeyboard = (options) => (keyboard = new Keyboard(document.getElementById("kbd"), options));
+midi.onnote = (note, on) => keyboard?.fromMidi(note, on);
+
+const MIDI_TEXT = { none: "midi geht hier nicht", off: "midi verbinden", empty: "kein gerät gefunden", blocked: "midi blockiert", on: "midi verbunden" };
+const midiButton = () => `<button type="button" class="midi" data-act="midi" data-state="${midi.state}" ${midi.state === "none" ? "disabled" : ""}>${MIDI_TEXT[midi.state]}</button>`;
+midi.onchange = () => { const b = document.querySelector(".midi"); if (b) b.outerHTML = midiButton(); };
+
+const squares = (lesson, current = -1, tag = "i") => lesson.steps.map((s, i) => {
+  const done = of(lesson.id).done.includes(i), cls = `${done ? "done" : ""}${i === current ? " now" : ""}`;
+  return tag === "i" ? `<i class="${cls}"></i>`
+    : `<a class="${cls}" href="#/${lesson.id}/${i + 1}" aria-label="Schritt ${i + 1}: ${s.title}${done ? ", erledigt" : ""}" ${i === current ? 'aria-current="step"' : ""}></a>`;
+}).join("");
+
+/* ---------- Startseite ---------- */
+function home() {
+  const rows = LESSONS.map((l) => {
+    if (!l.steps) return `<li class="later"><b>${two(l.id)}</b><div><h2>${l.title}</h2><p>folgt</p></div></li>`;
+    const p = of(l.id), all = p.done.length === l.steps.length;
+    return `<li><a href="#/${l.id}/${(all ? 0 : p.at) + 1}"><b>${two(l.id)}</b><div><h2>${l.title}</h2>
+      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : `${l.minutes} min, los geht’s`}</p>
+      <div class="seq">${squares(l)}</div></div></a></li>`;
+  }).join("");
+  app.innerHTML = `<header><h1>fm-1 companion</h1>${midiButton()}</header>
+    <ol class="lessons">${rows}</ol>
+    <nav class="tools"><a class="btn" href="#/frei">frei spielen</a><a class="btn" href="test.html">emulator + midi-test</a></nav>
+    <p class="foot">Inoffizielle Lern-App, nicht von M-VAVE. Dein Fortschritt bleibt auf diesem Gerät.</p>`;
 }
 
-async function highTone() {
-  audio ||= new AudioContext();
-  await Promise.race([audio.resume(), wait(1500)]);
-  if (audio.state !== "running") return `startet nicht (${audio.state})`;
-  const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime;
-  osc.type = "triangle";
-  osc.frequency.value = 880;
-  vol.gain.setValueAtTime(0, t);
-  vol.gain.linearRampToValueAtTime(0.5, t + 0.02);
-  vol.gain.setValueAtTime(0.5, t + 1);
-  vol.gain.linearRampToValueAtTime(0, t + 1.1);
-  osc.connect(vol).connect(audio.destination);
-  osc.start(t);
-  osc.stop(t + 1.2);
-  await wait(1300);
-  return audio.currentTime - t > 0.5 ? "" : "bleibt stehen";
+const soundRow = () => `<div class="sounds" role="group" aria-label="Übungssound">${SOUNDS.map((s) =>
+  `<button type="button" data-sound="${s.id}" aria-pressed="${s.id === currentSound()}">${s.id}</button>`).join("")}</div>`;
+function pickSound(id) {
+  setSound(id);
+  for (const b of app.querySelectorAll("[data-sound]")) b.setAttribute("aria-pressed", b.dataset.sound === id);
 }
 
-async function lowTone() {
-  fileTone ||= new Audio(toneFile(440, 1.2));
-  fileTone.currentTime = 0;
-  try { await Promise.race([fileTone.play(), wait(1500)]); } catch (e) { return `startet nicht (${e.name})`; }
-  await wait(1000);
-  return fileTone.currentTime > 0.3 ? "" : "bleibt stehen";
+function free() {
+  app.innerHTML = `<header><a class="back" href="#/">← zurück</a>${midiButton()}</header>
+    <main class="step"><h2>frei spielen</h2>${soundRow()}</main>
+    <div class="dock with-keys"><p class="say" id="say" role="status">Spiel eine Taste.</p><div id="kbd"></div></div>`;
+  mountKeyboard({ octaves: true });
+  keyboard.names = true; keyboard.draw();
+  keyboard.onnote = (n) => say(noteName(n));
 }
 
-$("beep").onclick = async () => {
-  const out = $("sound"), say = (text, kind = "") => { out.hidden = false; out.textContent = text; out.className = "state " + kind; };
-  $("beep").disabled = true;
-  try {
-    say("hoher ton …");
-    const high = await highTone().catch((e) => `Fehler (${e.name})`);
-    say("tiefer ton …");
-    const low = await lowTone();
-    if (!high && !low) say(`Chrome hat beide Töne abgespielt (${audio.sampleRate} Hz). Hast du nichts gehört, ist der Ton auf dem Weg zum Lautsprecher stumm: Medienlautstärke, Bluetooth oder stummgeschaltete Website.`, "ok");
-    else say(`Hoher Ton: ${high || "abgespielt"}. Tiefer Ton: ${low || "abgespielt"}.`, "bad");
-  } finally { $("beep").disabled = false; }
-};
-
-/* ---------- 02 midi ---------- */
-const NAMES = ["C", "Cis", "D", "Dis", "E", "F", "Fis", "G", "Gis", "A", "Ais", "H"];
-const noteName = (n) => NAMES[n % 12] + (Math.floor(n / 12) - 1);   // 60 = C4, wie am FM-1
-const held = new Map();   // "quelle:kanal:note" -> Notennummer
-let count = 0, clocks = 0, access = null;
-
-function setState(text, kind = "") {
-  $("state").textContent = text;
-  $("state").className = "state " + kind;
+/* ---------- Lektion ---------- */
+let finish = () => {};
+function say(text, kind = "") {
+  const el = document.getElementById("say");
+  if (el) { el.textContent = text; el.className = `say ${kind}`; }
 }
 
-function describe([status, a = 0, b = 0]) {
-  const type = status & 0xf0;
-  if (type === 0x90 && b > 0) return `${noteName(a)} an`;
-  if (type === 0x80 || type === 0x90) return `${noteName(a)} aus`;
-  if (type === 0xa0) return `${noteName(a)} druck ${b}`;
-  if (type === 0xb0) return `regler cc ${a}: ${b}`;
-  if (type === 0xc0) return `sound ${a + 1}`;
-  if (type === 0xd0) return `druck ${a}`;
-  if (type === 0xe0) return `tonhöhe ${((b << 7) | a) - 8192}`;
-  return { 0xfa: "start", 0xfb: "weiter", 0xfc: "stopp" }[status] || "system";
+function lessonStep(lesson, at) {
+  const s = lesson.steps[at], p = of(lesson.id), last = at === lesson.steps.length - 1;
+  p.at = at; save();
+  const needsKeys = ["play", "octave", "sounds"].includes(s.type), task = s.type !== "info";
+  const wasDone = p.done.includes(at);
+  app.innerHTML = `<header><a class="back" href="#/">← lektionen</a>${midiButton()}</header>
+    <nav class="seq big" aria-label="Schritte">${squares(lesson, at, "a")}</nav>
+    <main class="step"><p class="num"><b>${two(lesson.id)}</b><span>schritt ${at + 1} von ${lesson.steps.length}</span></p>
+      <h2>${s.title}</h2>${(s.text || []).map((t) => `<p>${t.replaceAll("FM-1", '<span class="nb">FM-1</span>')}</p>`).join("")}
+      ${s.panel || s.type === "find" ? panel(s.panel, s.display) : ""}
+      ${s.type === "check" ? `<ul class="checks">${s.tasks.map((t) => `<li><label><input type="checkbox" ${wasDone ? "checked" : ""}><span>${t}</span></label></li>`).join("")}</ul>
+        <a class="btn" href="test.html">emulator öffnen</a>` : ""}
+    </main>
+    <div class="dock ${needsKeys ? "with-keys" : ""}">${task ? '<p class="say" id="say" role="status"></p>' : ""}${s.type === "sounds" ? soundRow() : ""}${needsKeys ? '<div id="kbd"></div>' : ""}
+      <div class="row">${at ? `<a class="btn" href="#/${lesson.id}/${at}">zurück</a>` : '<a class="btn" href="#/">zurück</a>'}
+      <button type="button" class="btn ${wasDone || !task ? "accent" : ""}" data-act="next">${last ? "fertig" : wasDone || !task ? "weiter" : "abhaken"}</button></div></div>`;
+
+  const markDone = () => {
+    if (!p.done.includes(at)) { p.done.push(at); save(); }
+    app.querySelector(".seq.big a.now")?.classList.add("done");
+  };
+  finish = (text) => {                       // Übung geschafft
+    markDone(); say(text, "good");
+    const b = app.querySelector("[data-act=next]");
+    b.classList.add("accent"); if (!last) b.textContent = "weiter";
+  };
+  next = () => { markDone(); location.hash = last ? "#/" : `#/${lesson.id}/${at + 2}`; };
+  if (needsKeys) mountKeyboard({ octaves: s.type === "octave" });
+  EXERCISES[s.type]?.(s);
 }
+let next = () => {};
 
-function showHeld() {
-  $("held").textContent = held.size;
-  document.querySelector(".big").classList.toggle("live", held.size > 0);
-}
-
-function receive(data, source) {
-  const [status, a, b] = data;
-  if (status === 0xfe) return;                       // Lebenszeichen, kommt ständig
-  if (status === 0xf8) { $("clock").textContent = ++clocks; return; }
-
-  const type = status & 0xf0, channel = (status & 0x0f) + 1;
-  if (type === 0x90 || type === 0x80) {
-    const key = `${source}:${channel}:${a}`;
-    if (type === 0x90 && b > 0) {
-      held.set(key, a);
-      $("bigcap").textContent = source === "test" ? "testsignal" : "letzter ton";
-      $("note").textContent = noteName(a);
-      $("vel").textContent = b;
-      $("chan").textContent = channel;
-      $("num").textContent = a;
-    } else held.delete(key);
-    showHeld();
-  }
-
-  $("count").textContent = ++count;
-  const li = document.createElement("li"), text = document.createElement("span"), raw = document.createElement("code");
-  text.textContent = (source === "test" ? "test: " : "") + describe(data);
-  raw.textContent = [...data.slice(0, 4)].map((x) => x.toString(16).padStart(2, "0")).join(" ") + (data.length > 4 ? " …" : "");
-  li.append(text, raw);
-  const log = $("log");
-  log.querySelector(".empty")?.remove();
-  log.prepend(li);
-  while (log.children.length > 12) log.lastChild.remove();
-}
-
-function bindInputs() {
-  const inputs = [...access.inputs.values()].filter((i) => i.state === "connected");
-  for (const input of inputs) input.onmidimessage = (e) => receive(e.data, input.id);
-  // abgezogenes Gerät: seine gehaltenen Töne enden
-  const ids = new Set(inputs.map((i) => i.id));
-  for (const key of held.keys()) if (!key.startsWith("test:") && !ids.has(key.slice(0, key.lastIndexOf(":", key.lastIndexOf(":") - 1)))) held.delete(key);
-  showHeld();
-  if (inputs.length) setState(`verbunden: ${inputs.map((i) => i.name || "midi-gerät").join(", ")}`, "ok");
-  else setState("MIDI ist erlaubt, aber kein Gerät gefunden. Stecke den FM-1 per USB-C an, er erscheint dann von selbst.");
-}
-
-$("connect").onclick = async () => {
-  if (access) return bindInputs();
-  setState("Warte auf deine Erlaubnis im Browser …");
-  try {
-    access = await navigator.requestMIDIAccess();
-    access.onstatechange = bindInputs;
-    bindInputs();
-  } catch {
-    setState("MIDI ist blockiert. Tippe in Chrome links neben der Adresse auf das Symbol, erlaube dort MIDI-Geräte und versuche es noch einmal.", "bad");
-  }
-};
-if (!navigator.requestMIDIAccess) {
-  $("connect").disabled = true;
-  setState(isSecureContext ? "Dieser Browser kann kein MIDI. Öffne die Seite in Chrome." : "MIDI braucht eine sichere Adresse (https).", "bad");
-}
-
-/* Testsignal: prüft nur die Anzeige, ohne Gerät und ohne Ton */
-$("demo").onclick = () => {
-  $("demo").disabled = true;
-  [60, 64, 67].forEach((n, i) => {
-    setTimeout(() => receive([0x90, n, 100], "test"), i * 350);
-    setTimeout(() => receive([0x80, n, 0], "test"), i * 350 + 300);
-  });
-  setTimeout(() => { $("demo").disabled = false; }, 1100);
+const EXERCISES = {
+  find(s) {
+    let i = 0;
+    say(s.tasks[0][0]);
+    app.querySelector(".panel").classList.add("ask");
+    app.querySelector(".panel").onclick = (e) => {
+      const id = e.target.closest("[data-ctl]")?.dataset.ctl;
+      if (!id || i >= s.tasks.length) return;
+      const [text, right] = s.tasks[i], els = right.map((r) => app.querySelector(`[data-ctl="${r}"]`));
+      if (!right.includes(id)) { say(`Das ist ${id.toUpperCase()}. ${text}`, "bad"); return; }
+      for (const g of app.querySelectorAll(".ctl.on")) g.classList.remove("on");
+      for (const g of els) g.classList.add("on");
+      if (++i === s.tasks.length) finish("Richtig, das war’s.");
+      else say(`Richtig. ${s.tasks[i][0]}`, "good");
+    };
+  },
+  sounds(s) {
+    const heard = new Set();
+    say(`Wähl einen Sound und spiel eine Taste. 0 von ${s.need} gespielt.`);
+    keyboard.onnote = () => {
+      heard.add(currentSound());
+      if (heard.size >= s.need) finish("Geschafft. Derselbe Ton, ganz andere Klänge.");
+      else say(`${heard.size} von ${s.need} Sounds gespielt`);
+    };
+  },
+  play(s) {
+    let i = 0;
+    const ask = () => {
+      if (s.hints) keyboard.mark({ [s.notes[i]]: "hint" });
+      return `Spiel ${noteName(s.notes[i])}.`;
+    };
+    if (s.view !== false) keyboard.show(s.notes);
+    say(ask());
+    keyboard.onnote = (n, key) => {
+      if (i >= s.notes.length) return;
+      const want = s.notes[i];
+      if (n !== want) { keyboard.flash(key, "bad"); say(`Das war ${noteName(n)}. ${noteName(want)} liegt weiter ${n < want ? "rechts" : "links"}.`, "bad"); return; }
+      keyboard.flash(key, "good");
+      if (++i === s.notes.length) { keyboard.mark({}); finish("Richtig, alle Töne getroffen."); } else say(`Richtig. ${ask()}`, "good");
+    };
+  },
+  octave(s) {
+    let before = null, moved = false;
+    const up = s.goal === "up";
+    say(up ? "Spiel zuerst eine Taste." : "Drück oct−.");
+    keyboard.onoctave = (value, both) => {
+      if (up) { if (before !== null && value > 0) say("Jetzt dieselbe Taste noch einmal."); return; }
+      if (value < 0) { moved = true; say(`Du bist ${-value} ${value === -1 ? "Oktave" : "Oktaven"} tiefer. Spiel ruhig ein paar Töne, dann beide Tasten zusammen.`); }
+      else if (value === 0 && moved) finish(both ? "Genau, zurück auf null." : "Zurück auf null. Mit beiden Tasten zusammen geht es in einem Schritt.");
+    };
+    keyboard.onnote = (n, key) => {
+      if (!up) return;
+      if (keyboard.octave <= 0) { before = key; say("Gut. Drück jetzt oct+."); }
+      else if (before === null) { before = key; say("Setz mit oct− zurück und spiel die Taste zum Vergleich."); }
+      else if (key !== before) say("Nimm dieselbe Taste wie vorhin, dann hörst du den Unterschied besser.", "bad");
+      else finish("Dieselbe Taste, aber höher.");
+    };
+  },
+  check() {
+    say("Alles abgehakt? Dann ist die Lektion geschafft.");
+    const boxes = [...app.querySelectorAll(".checks input")];
+    for (const b of boxes) b.onchange = () => { if (boxes.every((x) => x.checked)) finish("Lektion 01 geschafft."); };
+  },
 };
 
-$("clear").onclick = () => {
-  held.clear(); showHeld(); count = clocks = 0;
-  for (const id of ["vel", "chan", "num", "note"]) $(id).textContent = "--";
-  $("bigcap").textContent = "letzter ton";
-  $("count").textContent = $("clock").textContent = 0;
-  $("log").innerHTML = '<li class="empty">Noch keine Signale.</li>';
-};
+/* ---------- Rahmen ---------- */
+app.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act],[data-sound]");
+  if (!t) return;
+  if (t.dataset.sound) pickSound(t.dataset.sound);
+  else if (t.dataset.act === "midi") connectMidi();
+  else if (t.dataset.act === "next") next();
+});
+function route() {
+  keyboard?.destroy(); keyboard = null;
+  const [, a, b] = location.hash.split("/"), lesson = LESSONS.find((l) => l.steps && String(l.id) === a);
+  if (lesson) lessonStep(lesson, Math.max(0, Math.min(lesson.steps.length - 1, (parseInt(b, 10) || 1) - 1)));
+  else if (a === "frei") free();
+  else home();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+navigator.serviceWorker?.register("sw.js").catch(() => {});

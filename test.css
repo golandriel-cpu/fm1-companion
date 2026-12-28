@@ -1,0 +1,63 @@
+@font-face { font-family: "DM Mono"; src: url(fonts/dm-mono-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url(fonts/dm-mono-500.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+:root { --bg: #e4e4e1; --ink: #111; --mid: #595955; --line: #b4b4af; --white: #fff; --orange: #ff4f00; color-scheme: light; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 "DM Mono", ui-monospace, monospace;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+header, main { max-width: 1120px; margin-inline: auto; }
+header { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--ink); }
+h1 { font-size: 15px; font-weight: 500; }
+header span { color: var(--mid); font-size: 13px; }
+section { padding: 24px 0 40px; border-bottom: 1px solid var(--line); }
+section:last-child { border: 0; }
+.head { margin-bottom: 20px; }
+h2 { font-size: 15px; font-weight: 500; display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+h2 b { font-size: 56px; line-height: 1; font-weight: 400; letter-spacing: -.06em; }
+.head p { max-width: 56ch; }
+i { font-style: normal; font-weight: 500; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.emu { background: #141518; border: 1px solid var(--ink); }
+iframe { display: block; width: 100%; height: 684px; border: 0; }
+.exit { display: none; }
+/* Vollbild: der Rand rechts bleibt frei, damit "schließen" keine Taste verdeckt */
+.emu.on { position: fixed; inset: 0; z-index: 9; border: 0; display: flex; }
+.emu.on iframe { flex: 1; min-width: 0; height: 100%; }
+.emu.on .exit { display: block; flex: none; width: 44px; writing-mode: vertical-rl; border: 0; background: var(--bg); color: var(--ink); font: 500 14px "DM Mono", monospace; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; max-width: 480px; }
+.btn { min-height: 60px; padding: 8px 12px; font: 500 15px/1.2 "DM Mono", monospace; color: var(--ink); background: var(--white);
+  border: 1px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; touch-action: manipulation; }
+.btn:active { transform: translateY(4px); box-shadow: none; }
+.btn.dark { background: var(--ink); color: var(--white); box-shadow: 0 4px 0 var(--mid); }
+.btn.accent { background: var(--orange); }
+.btn:disabled { background: var(--bg); color: var(--mid); border-color: var(--line); box-shadow: none; cursor: default; }
+.hint { font-size: 13px; line-height: 1.4; align-self: center; }
+.note { color: var(--mid); font-size: 13px; margin-top: 20px; max-width: 64ch; }
+.state { margin: 20px 0; padding-left: 12px; border-left: 4px solid var(--line); max-width: 60ch; }
+.state[hidden] { display: none; }
+.state.ok { border-color: var(--ink); }
+.state.bad { border-color: var(--orange); }
+
+.panel { display: grid; grid-template-columns: 1fr 1fr; background: var(--white); border: 1px solid var(--ink); }
+.big { padding: 12px 16px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; min-height: 176px; }
+.big small, dt { font-size: 13px; color: var(--mid); }
+.big output { font-size: clamp(48px, 15vw, 96px); line-height: 1; letter-spacing: -.06em; }
+.big.live { background: var(--orange); }
+.big.live small { color: var(--ink); }
+dl { display: grid; }
+dl div { display: flex; justify-content: space-between; align-items: center; padding: 0 16px; border-top: 1px solid var(--line); }
+dl div:first-child { border: 0; }
+dd { font-variant-numeric: tabular-nums; }
+
+.loghead { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; border-bottom: 1px solid var(--ink); }
+h3 { font-size: 15px; font-weight: 500; }
+h3 span { color: var(--mid); font-weight: 400; margin-left: 8px; }
+.link { border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; min-height: 48px; padding: 0 0 0 16px; cursor: pointer; }
+.log { list-style: none; padding: 0; font-size: 13px; }
+.log li { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.log li code { font: inherit; color: var(--mid); }
+.log .empty { color: var(--mid); }
+@media (min-width: 760px) { iframe { height: 780px; } }
