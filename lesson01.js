@@ -1,6 +1,6 @@
 // Lektion 01. Aussagen über den FM-1 stammen aus dem Handbuch der Original-Firmware.
 // Arten: info (lesen), find (Bedienelement antippen), sounds (Übungssounds), play (Töne der Reihe nach),
-// octave (Oktavtasten der Übungstastatur), check (am Gerät oder Emulator, von Hand abhaken)
+// octave (Oktavtasten der Übungstastatur), check (am Gerät, von Hand abhaken)
 export default {
   id: 1, title: "regler, sounds, oktaven", minutes: 12,
   steps: [
@@ -48,11 +48,11 @@ export default {
     { type: "info", title: "home: der rückweg", panel: ["home"], display: "home",
       text: ["Hast du dich verlaufen, drück kurz HOME. Dann siehst du wieder den Startbildschirm mit der Klangwelle.",
         "Nur kurz drücken: Lange gedrückt schaltet HOME Bluetooth ein oder aus."] },
-    { type: "check", title: "jetzt am emulator", tasks: [
+    { type: "check", title: "am fm-1", tasks: [
       "Eine Taste halten und dabei MASTER drehen",
       "Mit PRESETS fünf Sounds anhören",
       "OCT+ drücken, spielen, dann OCT−",
       "Mit HOME zum Startbildschirm zurück"],
-      text: ["Probiere alles einmal aus, im Emulator oder später am echten FM-1. Hake selbst ab, was geklappt hat."] },
+      text: ["Sobald dein Gerät da ist, probier alles einmal aus. Bis dahin kannst du die Punkte einfach abhaken."] },
   ],
 };

@@ -10,7 +10,7 @@ const LED = ["", "slow", "fast", "solid"];   // Handbuch: aus bei 0, blinkt lang
 export class Keyboard {
   constructor(root, { octaves = false } = {}) {
     this.root = root; this.first = 3; this.octave = 0; this.marks = new Map(); this.names = false;
-    this.onnote = null; this.onoctave = null; this.held = new Map(); this.octDown = new Set();
+    this.onnote = null; this.onoctave = null; this.onheld = null; this.silent = false; this.midiDown = new Set(); this.held = new Map(); this.octDown = new Set();
     root.className = "kbd";
     root.innerHTML = `${octaves ? `<div class="oct"><button type="button" data-oct="-1">oct−</button>
       <output>0</output><button type="button" data-oct="1">oct+</button></div>` : ""}
@@ -66,7 +66,7 @@ export class Keyboard {
     const down = new Set([...this.held.values()].map((h) => h.note));
     for (const el of this.root.querySelectorAll("[data-note]")) {
       const n = +el.dataset.note;
-      el.classList.toggle("down", down.has(n) || !!this.midiDown?.has(n));
+      el.classList.toggle("down", down.has(n) || this.midiDown.has(n));
       for (const c of ["hint", "good", "bad"]) el.classList.toggle(c, this.marks.get(n) === c);
     }
   }
@@ -83,16 +83,17 @@ export class Keyboard {
     this.up(e.pointerId);
     const sounding = note + 12 * this.octave;
     this.held.set(e.pointerId, { note, sounding });
-    noteOn(`p${e.pointerId}`, sounding);
+    if (!this.silent) noteOn(`p${e.pointerId}`, sounding);
     this.paint();
+    this.onheld?.();
     this.onnote?.(sounding, note);
   }
-  up(id) { if (this.held.delete(id)) { noteOff(`p${id}`); this.paint(); } }
+  up(id) { if (this.held.delete(id)) { noteOff(`p${id}`); this.paint(); this.onheld?.(); } }
   // Ton vom Gerät: hier nur anzeigen, klingen tut das Gerät selbst
   fromMidi(note, on) {
-    this.midiDown ||= new Set();
     if (on) this.midiDown.add(note); else this.midiDown.delete(note);
     this.paint();
+    this.onheld?.();
     if (on) this.onnote?.(note, note);
   }
   octButton(b) {
@@ -114,6 +115,8 @@ export class Keyboard {
     for (const b of this.root.querySelectorAll("[data-oct]")) b.dataset.led = Math.sign(this.octave) === +b.dataset.oct ? LED[Math.abs(this.octave)] : "";
     this.onoctave?.(this.octave, both);
   }
+  // gerade gehaltene Töne in der Reihenfolge, in der sie gedrückt wurden
+  notes() { return [...[...this.held.values()].map((h) => h.sounding), ...this.midiDown]; }
   release() { for (const id of [...this.held.keys()]) this.up(id); }
-  destroy() { this.release(); allOff(); this.root.innerHTML = ""; }
+  destroy() { this.onheld = null; this.release(); allOff(); this.root.innerHTML = ""; }
 }

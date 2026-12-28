@@ -10,44 +10,131 @@ export const SOUNDS = [
   { id: "glocke", wave: "sine", ratio: 3.5, depth: 3, decay: 2.6, sustain: 0, level: 0.4 },
   { id: "bass", wave: "sawtooth", ratio: 1, depth: 0.5, decay: 0.5, sustain: 0.4, level: 0.35, cutoff: 900 },
 ];
-let sound = SOUNDS[0], ctx = null, bus = null;
-const voices = new Map();
+let sound = SOUNDS[0], ctx = null, fx = null, noise = null;
+const voices = new Map(), scheduled = new Set();
 export const currentSound = () => sound.id;
 export const setSound = (id) => { sound = SOUNDS.find((s) => s.id === id) || sound; };
 
-export function noteOn(key, note) {
-  noteOff(key);
+// Klang formen (Lektion 06). Hüllkurve wie am FM-1 in Stufen 0 bis 8; null = so wie der Sound es vorgibt
+const NEUTRAL = { attack: null, decay: null, sustain: null, release: null, cutoff: 20000, drive: 0, delay: 0, rate: 40, reverb: 0 };
+export const shape = { ...NEUTRAL };
+export function setShape(values) { Object.assign(shape, values); if (ctx) applyFx(); }
+export const resetShape = () => setShape(NEUTRAL);
+const seconds = (step) => 0.005 + 2.2 * (step / 8) ** 2;
+
+function applyFx() {
+  const t = ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.02), k = shape.drive / 100;
+  set(fx.filter.frequency, shape.cutoff);
+  fx.drive.curve = k ? Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * (1 + 14 * k)) / (1 + k)) : null;
+  set(fx.echo.gain, shape.delay / 100 * 0.8); set(fx.feed.gain, shape.delay / 100 * 0.55);
+  set(fx.time.delayTime, 0.1 + 0.006 * shape.rate); set(fx.wet.gain, shape.reverb / 100 * 1.6);
+}
+export function audio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
-    bus = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 12, attack: 0.003, release: 0.15 });
-    bus.connect(ctx.destination);
+    const out = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 12, attack: 0.003, release: 0.15 });
+    out.connect(ctx.destination);
+    // Hall: abklingendes Rauschen als Raumantwort
+    const n = Math.round(ctx.sampleRate * 1.8), room = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3 * 0.25; }
+    fx = { out, input: new GainNode(ctx), filter: new BiquadFilterNode(ctx, { type: "lowpass", frequency: 20000 }), drive: new WaveShaperNode(ctx),
+      time: new DelayNode(ctx, { maxDelayTime: 1, delayTime: 0.34 }), feed: new GainNode(ctx, { gain: 0 }), echo: new GainNode(ctx, { gain: 0 }),
+      room: new ConvolverNode(ctx, { buffer: room }), wet: new GainNode(ctx, { gain: 0 }) };
+    fx.input.connect(fx.filter).connect(fx.drive).connect(out);
+    fx.drive.connect(fx.time).connect(fx.echo).connect(out);
+    fx.time.connect(fx.feed).connect(fx.time);
+    fx.drive.connect(fx.room).connect(fx.wet).connect(out);
+    noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    applyFx();
   }
   if (ctx.state !== "running") ctx.resume();
-  const s = sound, t = ctx.currentTime, freq = 440 * 2 ** ((note - 69) / 12);
+  return ctx;
+}
+
+function startVoice(note, t, s, level = 1) {
+  const freq = 440 * 2 ** ((note - 69) / 12), peak = s.level * level;
+  const attack = shape.attack === null ? 0.006 : seconds(shape.attack);
+  const decay = shape.decay === null ? s.decay : seconds(shape.decay) + 0.03, sustain = shape.sustain === null ? s.sustain : shape.sustain / 8;
   const carrier = new OscillatorNode(ctx, { type: s.wave, frequency: freq });
   const mod = new OscillatorNode(ctx, { type: "sine", frequency: freq * s.ratio });
-  const depth = new GainNode(ctx, { gain: freq * s.depth });
-  const amp = new GainNode(ctx, { gain: 0 });
+  const depth = new GainNode(ctx, { gain: freq * s.depth }), amp = new GainNode(ctx, { gain: 0 });
   mod.connect(depth).connect(carrier.frequency);
   depth.gain.setTargetAtTime(freq * s.depth * 0.15, t, s.decay / 4);
-  amp.gain.linearRampToValueAtTime(s.level, t + 0.006);
-  amp.gain.setTargetAtTime(s.level * s.sustain, t + 0.006, s.decay / 3);
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(peak, t + attack);
+  amp.gain.setTargetAtTime(peak * sustain, t + attack, decay / 3);
   if (s.cutoff) carrier.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: s.cutoff })).connect(amp);
   else carrier.connect(amp);
-  amp.connect(bus);
+  amp.connect(fx.input);
   carrier.start(t); mod.start(t);
-  voices.set(key, { carrier, mod, amp });
+  return { carrier, mod, amp };
+}
+function endVoice(v, t) {
+  const tail = shape.release === null ? 0.06 : seconds(shape.release) / 3;
+  if (v.amp.gain.cancelAndHoldAtTime) v.amp.gain.cancelAndHoldAtTime(t); else v.amp.gain.cancelScheduledValues(t);
+  v.amp.gain.setTargetAtTime(0, t, tail);
+  v.carrier.stop(t + 8 * tail); v.mod.stop(t + 8 * tail);
+}
+export function noteOn(key, note) {
+  noteOff(key); audio();
+  voices.set(key, startVoice(note, ctx.currentTime, sound));
 }
 export function noteOff(key) {
   const v = voices.get(key);
-  if (!v) return;
-  voices.delete(key);
-  const t = ctx.currentTime;
-  if (v.amp.gain.cancelAndHoldAtTime) v.amp.gain.cancelAndHoldAtTime(t); else v.amp.gain.cancelScheduledValues(t);
-  v.amp.gain.setTargetAtTime(0, t, 0.06);
-  v.carrier.stop(t + 0.5); v.mod.stop(t + 0.5);
+  if (v) { voices.delete(key); endVoice(v, ctx.currentTime); }
 }
-export function allOff() { for (const key of [...voices.keys()]) noteOff(key); }
+export function allOff() {
+  for (const key of [...voices.keys()]) noteOff(key);
+  for (const v of scheduled) { v.amp.disconnect(); v.carrier.onended = null; }
+  scheduled.clear();
+}
+// Ton mit fester Länge zu einer festen Zeit (Vorspielen, Arpeggiator, Sequencer)
+export function noteAt(note, t, length, id = sound.id, level = 1) {
+  audio();
+  const v = startVoice(note, t, SOUNDS.find((s) => s.id === id), level);
+  endVoice(v, t + length);
+  scheduled.add(v); v.carrier.onended = () => scheduled.delete(v);
+}
+export function drumAt(kind, t) {
+  audio();
+  const amp = new GainNode(ctx, { gain: 0 }), long = { kick: 0.28, snare: 0.18, hat: 0.05, click: 0.03 }[kind];
+  amp.gain.setValueAtTime({ kick: 0.9, snare: 0.45, hat: 0.22, click: 0.4 }[kind], t);
+  amp.gain.exponentialRampToValueAtTime(0.001, t + long);
+  let src;
+  if (kind === "kick" || kind === "click") {
+    src = new OscillatorNode(ctx, { frequency: kind === "kick" ? 150 : 1200 });
+    if (kind === "kick") src.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    src.connect(amp);
+  } else {
+    src = new AudioBufferSourceNode(ctx, { buffer: noise });
+    src.connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: kind === "hat" ? 7000 : 1400 })).connect(amp);
+  }
+  amp.connect(fx.out);
+  src.start(t); src.stop(t + long + 0.05);
+}
+
+/* ---------- Uhr: ruft step(i, zeit) etwas im Voraus auf, show(i) genau zum Klang ---------- */
+export class Clock {
+  constructor(length, step, show = () => {}) { this.length = length; this.step = step; this.show = show; this.timer = 0; this.shows = new Set(); }
+  get running() { return !!this.timer; }
+  start() {
+    this.stop(); audio();
+    this.i = 0; this.at = ctx.currentTime + 0.1;
+    const run = () => {
+      if (ctx.currentTime > this.at + 1) this.at = ctx.currentTime + 0.05;   // nach einer Pause nicht alles nachholen
+      while (this.timer && this.at < ctx.currentTime + 0.12) {
+        const i = this.i++, t = this.at;
+        this.at += this.length(i);
+        this.step(i, t);
+        const id = setTimeout(() => { this.shows.delete(id); this.show(i, t); }, Math.max(0, (t - ctx.currentTime) * 1000));
+        this.shows.add(id);
+      }
+    };
+    this.timer = setInterval(run, 25); run();
+  }
+  stop() { clearInterval(this.timer); this.timer = 0; for (const id of this.shows) clearTimeout(id); this.shows.clear(); }
+}
 
 /* ---------- MIDI: gespielte Tasten vom Gerät ---------- */
 export const midi = { state: navigator.requestMIDIAccess ? "off" : "none", names: [], onnote: null, onchange: null };
