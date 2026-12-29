@@ -8,6 +8,9 @@ const PRIVATE = "Die markierten Tasten sind ein guter Anfang. Deine Aufnahme ble
 const last = (task) => ({ type: "check", title: "am fm-1", tasks: ["Einen ähnlichen Sound suchen", task, "Die Akkorde zum Original mitspielen", "Deine Melodie dazu aufnehmen"],
   text: ["Für später am echten Gerät. Bis dahin kannst du die Punkte einfach abhaken."] });
 
+// Der letzte Schritt spielt alles zusammen; end ist der Akkord, auf dem der Song schließt
+const song = (end) => ({ type: "final", title: "dein fertiger song", end, text: ["Alles, was du hier gemacht hast, in einem Stück. Schicht für Schicht kommt dazu."] });
+
 const dare = [["G5", [55, 62], 43], ["B-Dur", [58, 62, 65], 46]];
 const pretend = [["D-Dur", [62, 66, 69], 50], ["A-Dur", [57, 61, 64], 45], ["G-Dur", [55, 59, 62], 43], ["A-Dur", [57, 61, 64], 45]];
 const partyEasy = [["F-Dur", [53, 57, 60], 53], ["G-Dur", [55, 59, 62], 55], ["a-Moll", [57, 60, 64], 45], ["C-Dur", [60, 64, 67], 48]];
@@ -36,6 +39,7 @@ export default [
     { type: "shape", title: "ein knackiger bass", sound: "bass", controls: ["decay", "sustain", "cutoff", "drive"], need: ["sustain", "cutoff", "drive"], text: ["Stell sustain fast auf 0, cutoff auf etwa 1500 hz und gib etwas gain dazu."] },
     { type: "ear", title: "nach gehör", id: "dare", sound: "bass", scale: [55, 58, 60, 62, 65, 67], text: [EAR, PRIVATE] },
     last("Einen Beat mit 120 BPM dazu laufen lassen"),
+    song(0),
   ] },
   { id: "s2", title: "time to pretend", artist: "mgmt", minutes: 13, bpm: 101, steps: [
     { type: "info", title: "time to pretend", text: ["MGMT, D-Dur, etwa 101 BPM. Der Song lebt von einem hellen Synthesizer, der sich ständig wiederholt.",
@@ -49,6 +53,7 @@ export default [
     { type: "shape", title: "der helle lead", sound: "lead", controls: ["attack", "release", "cutoff", "reverb"], need: ["release", "cutoff", "reverb"], text: ["Der Sound hier ist eine Sägezahnwelle. Nimm cutoff ein wenig zurück und gib release und reverb dazu."] },
     { type: "ear", title: "nach gehör", id: "pretend", sound: "lead", scale: [62, 64, 66, 69, 71, 74], text: [EAR, PRIVATE] },
     last("Mit ARP einen D-Dur-Akkord laufen lassen"),
+    song(0),
   ] },
   { id: "s3", title: "party 4 u", artist: "charli xcx", minutes: 14, bpm: 79, steps: [
     { type: "info", title: "party 4 u", text: ["Charli xcx, Des-Dur, etwa 79 BPM. Ein langsames, verträumtes Stück mit vier Akkorden, die immer weiterkreisen.",
@@ -63,6 +68,7 @@ export default [
     { type: "shape", title: "weich und weit", sound: "glocke", controls: ["attack", "release", "delay", "reverb"], need: ["release", "delay", "reverb"], text: ["Viel reverb und etwas delay schieben den Sound in die Ferne. release lässt ihn ausklingen."] },
     { type: "ear", title: "nach gehör", id: "party", sound: "glocke", scale: [61, 63, 66, 68, 70, 73], text: [EAR, PRIVATE] },
     last("Mit FX Hall und Echo dazugeben"),
+    song(3),
   ] },
   { id: "s4", title: "fuck my computer", artist: "ninajirachi", minutes: 13, bpm: 136, steps: [
     { type: "info", title: "fuck my computer", text: ["Ninajirachi, 2025, etwa 136 BPM. Laute, helle Sägezahn-Sounds und viel Tempo.",
@@ -76,6 +82,7 @@ export default [
     { type: "shape", title: "laut und hell", sound: "lead", controls: ["sustain", "release", "cutoff", "drive"], need: ["release", "cutoff", "drive"], text: ["release kurz, gain hoch. Dreh cutoff langsam auf, während du spielst: So bauen viele Tanzstücke Spannung auf."] },
     { type: "ear", title: "nach gehör", id: "computer", sound: "lead", scale: [58, 60, 65, 67, 70, 72], text: [EAR, PRIVATE] },
     last("Das Tempo auf 136 BPM stellen"),
+    song(2),
   ] },
   { id: "s5", title: "kids", artist: "mgmt", minutes: 13, bpm: 123, steps: [
     { type: "info", title: "kids", text: ["MGMT, A-Dur, etwa 123 BPM. Vier Akkorde laufen fast den ganzen Song im Kreis, darüber liegen einfache Synthesizer-Linien.",
@@ -89,6 +96,7 @@ export default [
     { type: "shape", title: "heller synthesizer", sound: "lead", controls: ["attack", "release", "cutoff", "delay"], need: ["release", "cutoff", "delay"], text: ["Lass attack auf 0. Nimm cutoff etwas zurück und gib release und wenig delay dazu."] },
     { type: "ear", title: "nach gehör", id: "kids", sound: "lead", scale: [57, 59, 61, 64, 66, 69], text: [EAR, PRIVATE] },
     last("Einen Beat mit 123 BPM dazu laufen lassen"),
+    song(2),
   ] },
   { id: "s6", title: "electric feel", artist: "mgmt", minutes: 14, bpm: 103, steps: [
     { type: "info", title: "electric feel", text: ["MGMT, c-Moll, etwa 103 BPM. Das Besondere ist der Takt: Du zählst bis sechs statt bis vier.",
@@ -102,6 +110,7 @@ export default [
     { type: "shape", title: "ein runder bass", sound: "bass", controls: ["decay", "sustain", "cutoff", "drive"], need: ["decay", "sustain", "cutoff"], text: ["Dreh sustain herunter und decay auf etwa 3. Mit cutoff unter 1000 hz wird es rund und warm."] },
     { type: "ear", title: "nach gehör", id: "electric", sound: "bass", scale: [55, 58, 60, 63, 65, 67], text: [EAR, PRIVATE] },
     last("Eine Figur über sechs Schläge üben"),
+    song(0),
   ] },
   { id: "s7", title: "on melancholy hill", artist: "gorillaz", minutes: 13, bpm: 120, steps: [
     { type: "info", title: "on melancholy hill", text: ["Gorillaz, 2010, D-Dur, etwa 120 BPM. Weiche Flächen und ein ruhiger Beat. Trotz des Tempos wirkt alles entspannt.",
@@ -115,6 +124,7 @@ export default [
     { type: "shape", title: "weiche fläche", sound: "orgel", controls: ["attack", "release", "cutoff", "reverb"], need: ["attack", "release", "reverb"], text: ["Mit attack auf 3 blendet der Ton langsam ein. release und reverb machen ihn weich."] },
     { type: "ear", title: "nach gehör", id: "hill", sound: "glocke", scale: [62, 64, 66, 69, 71, 74], text: [EAR, PRIVATE] },
     last("Einen Flächenklang mit langem attack bauen"),
+    song(0),
   ] },
   { id: "s8", title: "dancing on my own", artist: "robyn", minutes: 13, bpm: 117, steps: [
     { type: "info", title: "dancing on my own", text: ["Robyn, 2010, Ges-Dur, 117 BPM. Der Motor ist ein pulsierender Synthesizer-Bass, darüber liegen nur drei Griffe.",
@@ -128,5 +138,6 @@ export default [
     { type: "shape", title: "pulsierender bass", sound: "bass", controls: ["decay", "sustain", "cutoff", "drive"], need: ["sustain", "cutoff", "drive"], text: ["sustain auf 0, cutoff um 800 hz, etwas gain. Dann tippe eine tiefe Taste ganz gleichmäßig."] },
     { type: "ear", title: "nach gehör", id: "dancing", sound: "tasten", scale: [58, 61, 63, 65, 66, 68], text: [EAR, PRIVATE] },
     last("Mit SEQ einen gleichmäßigen Basston laufen lassen"),
+    song(0),
   ] },
 ];

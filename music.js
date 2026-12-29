@@ -36,7 +36,9 @@ export function audio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
     const out = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 12, attack: 0.003, release: 0.15 });
-    out.connect(ctx.destination);
+    // Spitzen über 0,6 weich abrunden statt hart abzuschneiden (Kurve reicht von -2 bis 2)
+    const soft = (x) => (Math.abs(x) < 0.6 ? x : Math.sign(x) * (0.6 + 0.38 * Math.tanh((Math.abs(x) - 0.6) / 0.38)));
+    out.connect(new GainNode(ctx, { gain: 0.5 })).connect(new WaveShaperNode(ctx, { curve: Float32Array.from({ length: 1025 }, (_, i) => soft(i / 256 - 2)) })).connect(ctx.destination);
     // Hall: abklingendes Rauschen als Raumantwort
     const n = Math.round(ctx.sampleRate * 1.8), room = ctx.createBuffer(2, n, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = room.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3 * 0.25; }
@@ -55,10 +57,12 @@ export function audio() {
   return ctx;
 }
 
-function startVoice(note, t, s, level = 1) {
+// dry: Begleitung ohne den selbst geformten Klang, also neutrale Hüllkurve und an den Effekten vorbei
+function startVoice(note, t, s, level = 1, dry = false) {
+  const env = dry ? NEUTRAL : shape;
   const freq = 440 * 2 ** ((note - 69) / 12), peak = s.level * level;
-  const attack = shape.attack === null ? 0.006 : seconds(shape.attack);
-  const decay = shape.decay === null ? s.decay : seconds(shape.decay) + 0.03, sustain = shape.sustain === null ? s.sustain : shape.sustain / 8;
+  const attack = env.attack === null ? 0.006 : seconds(env.attack);
+  const decay = env.decay === null ? s.decay : seconds(env.decay) + 0.03, sustain = env.sustain === null ? s.sustain : env.sustain / 8;
   const carrier = new OscillatorNode(ctx, { type: s.wave, frequency: freq });
   const mod = new OscillatorNode(ctx, { type: "sine", frequency: freq * s.ratio });
   const depth = new GainNode(ctx, { gain: freq * s.depth }), amp = new GainNode(ctx, { gain: 0 });
@@ -69,12 +73,12 @@ function startVoice(note, t, s, level = 1) {
   amp.gain.setTargetAtTime(peak * sustain, t + attack, decay / 3);
   if (s.cutoff) carrier.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: s.cutoff })).connect(amp);
   else carrier.connect(amp);
-  amp.connect(fx.input);
+  amp.connect(dry ? fx.out : fx.input);
   carrier.start(t); mod.start(t);
-  return { carrier, mod, amp };
+  return { carrier, mod, amp, env };
 }
 function endVoice(v, t) {
-  const tail = shape.release === null ? 0.06 : seconds(shape.release) / 3;
+  const tail = v.env.release === null ? 0.06 : seconds(v.env.release) / 3;
   if (v.amp.gain.cancelAndHoldAtTime) v.amp.gain.cancelAndHoldAtTime(t); else v.amp.gain.cancelScheduledValues(t);
   v.amp.gain.setTargetAtTime(0, t, tail);
   v.carrier.stop(t + 8 * tail); v.mod.stop(t + 8 * tail);
@@ -93,9 +97,9 @@ export function allOff() {
   scheduled.clear();
 }
 // Ton mit fester Länge zu einer festen Zeit (Vorspielen, Arpeggiator, Sequencer)
-export function noteAt(note, t, length, id = sound.id, level = 1) {
+export function noteAt(note, t, length, id = sound.id, level = 1, dry = false) {
   audio();
-  const v = startVoice(note, t, byId(id), level);
+  const v = startVoice(note, t, byId(id), level, dry);
   endVoice(v, t + length);
   scheduled.add(v); v.carrier.onended = () => scheduled.delete(v);
 }

@@ -107,7 +107,7 @@ function lessonStep(lesson, at) {
   };
   next = () => { markDone(); location.hash = last ? start(lesson) : `#/${lesson.id}/${at + 2}`; };
   if (needsKeys) mountKeyboard({ octaves: s.type === "octave" });
-  cleanup = EXERCISES[s.type]?.(s, { app, keyboard, say, finish, pickSound, lesson: isSong(lesson) ? "Song" : `Lektion ${two(lesson.id)}`,
+  cleanup = EXERCISES[s.type]?.(s, { app, keyboard, say, finish, pickSound, lesson: isSong(lesson) ? "Alles" : `Lektion ${two(lesson.id)}`, song: isSong(lesson) ? lesson.id : null, steps: lesson.steps,
     view: document.getElementById("view"), tools: document.getElementById("tools") }) || null;
 }
 let next = () => {}, cleanup = null;
