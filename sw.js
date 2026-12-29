@@ -1,8 +1,8 @@
 // Offline: Lektionen und Tastatur liegen komplett im Cache. Mit Netz gilt immer die neueste Fassung.
 // Der Emulator (emu/) bleibt draußen: Er ist groß und lädt seine Firmware ohnehin aus dem Netz.
-const CACHE = "fm1-companion-7";
+const CACHE = "fm1-companion-8";
 const FILES = ["./", "index.html", "style.css", "app.js", "music.js", "panel.js", "keyboard.js", "exercises.js", "studio.js",
-  "lesson01.js", "lesson02.js", "lesson03.js", "lesson04.js", "lesson05.js", "lesson06.js", "lesson07.js", "songs.js", "final.js", "easy.js", "mine.js",
+  "lesson01.js", "lesson02.js", "lesson03.js", "lesson04.js", "lesson05.js", "lesson06.js", "lesson07.js", "songs.js", "final.js", "build.js", "mine.js",
   "test.html", "test.css", "test.js", "manifest.webmanifest", "icons/192.png", "icons/512.png",
   "fonts/dm-mono-400.woff2", "fonts/dm-mono-500.woff2"];
 

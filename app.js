@@ -10,6 +10,7 @@ import lesson05 from "./lesson05.js";
 import lesson06 from "./lesson06.js";
 import lesson07 from "./lesson07.js";
 import SONGS from "./songs.js";
+import { songName } from "./build.js";
 
 const LESSONS = [lesson01, lesson02, lesson03, lesson04, lesson05, lesson06, lesson07];
 const app = document.getElementById("app");
@@ -38,10 +39,11 @@ const squares = (lesson, current = -1, tag = "i") => lesson.steps.map((s, i) => 
 }).join("");
 
 /* ---------- Startseite ---------- */
+const plain = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const rows = (list) => list.map((l) => {
   const p = of(l), all = p.done.length === l.steps.length;
   return `<li><a href="#/${l.id}/${(all ? 0 : p.at) + 1}"><b>${two(l.id)}</b><div><h2>${l.title}</h2>
-      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : isSong(l) ? `${l.artist}, ${l.note || `${l.bpm} bpm`}` : `${l.minutes} min, los geht’s`}</p>
+      <p>${songName(l.id) ? `dein song: ${plain(songName(l.id))}` : all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : isSong(l) ? `${l.artist}, ${l.note || `${l.bpm} bpm`}` : `${l.minutes} min, los geht’s`}</p>
       <div class="seq">${squares(l)}</div></div></a></li>`;
 }).join("");
 function home() {
@@ -106,7 +108,7 @@ function lessonStep(lesson, at) {
     b.classList.add("accent"); if (!last) b.textContent = "weiter";
   };
   next = () => { markDone(); location.hash = last ? start(lesson) : `#/${lesson.id}/${at + 2}`; };
-  if (needsKeys) mountKeyboard({ octaves: s.type === "octave", narrow: s.type === "video" });
+  if (needsKeys) mountKeyboard({ octaves: s.type === "octave", narrow: s.type === "build" });
   cleanup = EXERCISES[s.type]?.(s, { app, keyboard: needsKeys ? keyboard : null, say, finish, pickSound, lesson: isSong(lesson) ? "Alles" : `Lektion ${two(lesson.id)}`, song: isSong(lesson) ? lesson.id : null, steps: lesson.steps,
     view: document.getElementById("view"), tools: document.getElementById("tools") }) || null;
 }

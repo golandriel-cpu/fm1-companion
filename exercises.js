@@ -2,10 +2,10 @@
 // und gibt bei Bedarf eine Funktion zurück, die beim Verlassen aufräumt.
 import { noteName, currentSound, setSound, setShape, noteAt, drumAt, audio, Clock } from "./music.js";
 import { studio, cells, light } from "./studio.js";
-import { EASY } from "./easy.js";
+import { build } from "./build.js";
 import { final } from "./final.js";
 import { keep, melody, keepMelody } from "./mine.js";
-export const WITH_KEYS = ["play", "octave", "sounds", "listen", "chord", "arp", "rec", "shape", "band", "ear", "pulse"];
+export const WITH_KEYS = ["play", "octave", "sounds", "listen", "chord", "arp", "rec", "shape", "band", "ear"];
 
 /* ---------- Bausteine ---------- */
 const TEMPO = { label: "tempo", min: 40, max: 180, unit: " bpm" };
@@ -492,7 +492,7 @@ export const EXERCISES = {
   },
 
   final,
-  ...EASY,
+  build,
 
   studio: (s, env) => studio(s, env, { slider, onSliders }),
 };
