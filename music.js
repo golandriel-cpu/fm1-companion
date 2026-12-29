@@ -10,10 +10,13 @@ export const SOUNDS = [
   { id: "glocke", wave: "sine", ratio: 3.5, depth: 3, decay: 2.6, sustain: 0, level: 0.4 },
   { id: "bass", wave: "sawtooth", ratio: 1, depth: 0.5, decay: 0.5, sustain: 0.4, level: 0.35, cutoff: 900 },
 ];
+// Nur für die Song-Tutorials, steht nicht in der Auswahl
+const EXTRA = [{ id: "lead", wave: "sawtooth", ratio: 2, depth: 0.15, decay: 0.6, sustain: 0.7, level: 0.24 }];
+const byId = (id) => [...SOUNDS, ...EXTRA].find((s) => s.id === id);
 let sound = SOUNDS[0], ctx = null, fx = null, noise = null;
 const voices = new Map(), scheduled = new Set();
 export const currentSound = () => sound.id;
-export const setSound = (id) => { sound = SOUNDS.find((s) => s.id === id) || sound; };
+export const setSound = (id) => { sound = byId(id) || sound; };
 
 // Klang formen (Lektion 06). Hüllkurve wie am FM-1 in Stufen 0 bis 8; null = so wie der Sound es vorgibt
 const NEUTRAL = { attack: null, decay: null, sustain: null, release: null, cutoff: 20000, drive: 0, delay: 0, rate: 40, reverb: 0 };
@@ -92,7 +95,7 @@ export function allOff() {
 // Ton mit fester Länge zu einer festen Zeit (Vorspielen, Arpeggiator, Sequencer)
 export function noteAt(note, t, length, id = sound.id, level = 1) {
   audio();
-  const v = startVoice(note, t, SOUNDS.find((s) => s.id === id), level);
+  const v = startVoice(note, t, byId(id), level);
   endVoice(v, t + length);
   scheduled.add(v); v.carrier.onended = () => scheduled.delete(v);
 }

@@ -2,7 +2,7 @@
 // und gibt bei Bedarf eine Funktion zurück, die beim Verlassen aufräumt.
 import { noteName, currentSound, setSound, setShape, noteAt, drumAt, audio, Clock } from "./music.js";
 import { studio, cells, light } from "./studio.js";
-export const WITH_KEYS = ["play", "octave", "sounds", "listen", "chord", "arp", "rec", "shape"];
+export const WITH_KEYS = ["play", "octave", "sounds", "listen", "chord", "arp", "rec", "shape", "band", "ear"];
 
 /* ---------- Bausteine ---------- */
 const TEMPO = { label: "tempo", min: 40, max: 180, unit: " bpm" };
@@ -246,7 +246,7 @@ export const EXERCISES = {
     tools.innerHTML = '<button type="button" class="btn dark">▶ play</button>';
     const button = tools.firstChild;
     const right = () => (s.free ? Object.values(data).flat().filter(Boolean).length >= 4 : shown.every((n) => data[n].every((v, i) => v === s.rows[n].includes(i))));
-    const clock = new Clock(() => 60 / 100 / 4, (i, t) => { for (const n of shown) if (data[n][i % 16]) drumAt(n, t); }, (i) => {
+    const clock = new Clock(() => 15 / (s.bpm || 100), (i, t) => { for (const n of shown) if (data[n][i % 16]) drumAt(n, t); }, (i) => {
       light(view, i % 16);
       if (i >= 16 && i % 16 === 0 && right()) finish(s.free ? "Dein Beat läuft im Kreis." : "Richtig gesetzt. Hör, wie es läuft.");
     });
@@ -352,9 +352,125 @@ export const EXERCISES = {
   },
 
   check(s, { app, say, finish, lesson }) {
-    say("Alles abgehakt? Dann ist die Lektion geschafft.");
+    say("Alles abgehakt? Dann bist du hier fertig.");
     const boxes = [...app.querySelectorAll(".checks input")];
-    for (const b of boxes) b.onchange = () => { if (boxes.every((x) => x.checked)) finish(`Lektion ${lesson} geschafft.`); };
+    for (const b of boxes) b.onchange = () => { if (boxes.every((x) => x.checked)) finish(`${lesson} geschafft.`); };
+  },
+
+  // Mit Begleitung: „follow“ greift die Akkorde selbst, „jam“ spielt frei über die laufenden Akkorde
+  band(s, { keyboard, view, tools, say, finish }) {
+    const before = currentSound(), need = s.goal === "jam" ? 12 : 4, size = 16 * s.bars;
+    if (s.sound) setSound(s.sound);
+    let bpm = s.start, now = -1, got = new Set(), hits = 0, passed = false;
+    view.innerHTML = `<div class="chips">${s.chords.map(([n]) => `<b>${n}</b>`).join("")}</div>`;
+    tools.innerHTML = `<div class="transport"><button type="button" class="btn dark">▶ play</button></div>${slider("tempo", bpm)}`;
+    const chips = [...view.querySelectorAll("b")], button = tools.querySelector("button");
+    const hint = (list) => keyboard.mark(Object.fromEntries(list.map((n) => [n, "hint"])));
+    const all = s.goal === "jam" ? s.scale : s.chords.flatMap(([, n]) => n);
+    keyboard.show(s.goal === "jam" ? all.filter((n) => n < 70) : all);
+    const rest = () => { chips.forEach((c) => { c.className = ""; }); hint(s.goal === "jam" ? s.scale : s.chords[0][1]); };
+    rest();
+    // Der erste Takt zählt vor, danach kreisen die Akkorde
+    const chordAt = (i) => (i < 16 ? -1 : Math.floor((i - 16) / size));
+    const clock = new Clock(() => 15 / bpm, (i, t) => {
+      if (i < 16) { if (i % 4 === 0) drumAt("click", t); return; }
+      for (const d in s.rows) if (s.rows[d].includes(i % 16)) drumAt(d, t);
+      const [, notes, root] = s.chords[chordAt(i) % s.chords.length], at = (i - 16) % size;
+      if (at % 16 === 0) noteAt(root, t, 100 / bpm, "bass", 0.7);
+      if (s.goal === "jam" && at === 0) for (const n of notes) noteAt(n, t, (15 / bpm) * (size - 1), "orgel", 0.3);
+    }, (i) => {
+      if (i < 16) { if (i % 4 === 0) say(`Gleich geht’s los: ${i / 4 + 1}`); return; }
+      const c = chordAt(i);
+      if (c === now) return;
+      now = c; got.clear();
+      const k = c % s.chords.length;
+      chips.forEach((b, j) => { b.className = j === k ? "now" : ""; });
+      if (s.goal === "follow") { hint(s.chords[k][1]); say(`${s.chords[k][0]}. ${passed ? "Weiter so." : `${hits} von ${need} geschafft.`}`); }
+      else if (!hits) say("Spiel dazu.");
+    });
+    const stop = () => { clock.stop(); now = -1; button.textContent = "▶ play"; rest(); };
+    say("Drück play.");
+    button.onclick = () => { if (clock.running) { stop(); return say("Angehalten."); } hits = 0; got.clear(); clock.start(); button.textContent = "■ stopp"; };
+    onSliders(tools, (_id, v) => { bpm = v; });
+    const done = (text) => { if (!passed) { passed = true; finish(text); } };
+    keyboard.onnote = (n, key) => {
+      if (now < 0) return;
+      if (s.goal === "jam") {
+        hits++;
+        if (hits >= need) done("Läuft. Spiel weiter, so lange du magst."); else say(`${hits} von ${need} Tönen`);
+        return;
+      }
+      const [name, notes] = s.chords[now % s.chords.length];
+      if (!notes.includes(n)) { keyboard.flash(key, "bad"); return; }
+      keyboard.flash(key, "good");
+      if (got.size === notes.length) return;            // dieser Akkord zählt schon
+      got.add(n);
+      if (got.size < notes.length) return;
+      hits++;
+      if (hits >= need) done("Vier Akkorde im Takt. Erhöh das Tempo, wenn du magst."); else say(`${name} sitzt. ${hits} von ${need} geschafft.`, "good");
+    };
+    return () => { clock.stop(); setSound(before); };
+  },
+
+  // Melodie nach Gehör: nimmt Tonhöhe, Zeitpunkt und Länge auf. Bleibt im Speicher dieses Geräts.
+  ear(s, { keyboard, view, tools, say, finish }) {
+    const KEY = "fm1-companion-ear", MAX = 48, before = currentSound();
+    let store = {}, open = new Map(), zero = 0, recording = false;
+    try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* privater Modus */ }
+    let notes = store[s.id] || [];
+    setSound(s.sound);
+    keyboard.show(s.scale); keyboard.mark(Object.fromEntries(s.scale.map((n) => [n, "hint"])));
+    view.innerHTML = '<div class="roll" aria-hidden="true"></div>';
+    tools.innerHTML = '<div class="transport"><button type="button" class="btn">● rec</button><button type="button" class="btn dark">▶ play</button></div>';
+    const roll = view.firstChild, [rec, play] = tools.querySelectorAll("button");
+    const paint = () => {
+      const end = Math.max(4, ...notes.map((n) => n.t + n.d)), low = Math.min(...notes.map((n) => n.n)), span = Math.max(12, Math.max(...notes.map((n) => n.n)) - low);
+      roll.innerHTML = notes.map((n) => `<i style="left:${100 * n.t / end}%;width:${100 * n.d / end}%;bottom:${88 * (n.n - low) / span}%"></i>`).join("");
+    };
+    paint();
+    const clock = new Clock((i) => Math.max(0, (notes[i + 1] ? notes[i + 1].t : notes[i] ? notes[i].t + notes[i].d + 0.3 : 9) - (notes[i]?.t || 0)),
+      (i, t) => { if (notes[i]) noteAt(notes[i].n, t, notes[i].d); }, (i) => {
+        [...roll.children].forEach((e, k) => e.classList.toggle("cur", k === i));
+        if (i < notes.length) return;
+        stop();
+        if (notes.length >= 5) finish("Selbst gefunden. Nimm sie neu auf, sooft du willst."); else say("Nimm mindestens fünf Töne auf.");
+      });
+    const stop = () => { clock.stop(); play.textContent = "▶ play"; };
+    const close = () => {
+      if (!recording) return;
+      recording = false; rec.classList.remove("accent"); rec.textContent = "● rec";
+      for (const n of open.values()) n.d = Math.max(0.08, performance.now() / 1000 - zero - n.t);
+      open.clear(); paint();
+      store[s.id] = notes;
+      try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* privater Modus */ }
+      say(notes.length ? "Gespeichert. Drück play und vergleich mit dem Song." : "Noch nichts aufgenommen.");
+    };
+    say(notes.length ? "Deine letzte Aufnahme ist noch da. Drück play." : "Üb die Stelle zuerst. Wenn sie sitzt, drück rec.");
+    rec.onclick = () => {
+      if (recording) return close();
+      stop(); notes = []; open.clear(); recording = true; paint();
+      rec.classList.add("accent"); rec.textContent = "■ fertig";
+      say("Spiel los. Die Zeit läuft ab dem ersten Ton.");
+    };
+    play.onclick = () => {
+      if (clock.running) return stop();
+      close();
+      if (!notes.length) return say("Drück zuerst rec und spiel etwas.", "bad");
+      say("Hör zu."); clock.start(); play.textContent = "■ stopp";
+    };
+    keyboard.onheld = () => {
+      if (!recording) return;
+      const held = keyboard.notes(), at = performance.now() / 1000;
+      for (const [n, note] of open) if (!held.includes(n)) { note.d = Math.max(0.08, at - zero - note.t); open.delete(n); }
+      for (const n of held) if (!open.has(n)) {
+        if (!notes.length) zero = at;
+        const note = { n, t: at - zero, d: 0.08 };
+        notes.push(note); open.set(n, note);
+      }
+      paint();
+      if (notes.length >= MAX) close(); else say(`${notes.length} ${notes.length === 1 ? "Ton" : "Töne"} aufgenommen`);
+    };
+    return () => { close(); clock.stop(); setSound(before); };
   },
 
   studio: (s, env) => studio(s, env, { slider, onSliders }),

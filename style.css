@@ -26,7 +26,7 @@ h1 { font-size: 16px; font-weight: 500; }
 .lessons b { font-size: 60px; line-height: 1; font-weight: 400; letter-spacing: -.08em; }
 .lessons h2 { font-size: 16px; line-height: 1.3; font-weight: 500; }
 .lessons p { font-size: 13px; line-height: 1.4; color: var(--mid); }
-.seq { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; margin-top: 5px; }
+.seq { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 5px; }
 .seq i { height: 10px; border: 1px solid var(--ink); border-radius: 2px; }
 .seq .done { background: var(--ink); }
 .seq.big { flex: none; margin-top: 0; }
@@ -34,7 +34,7 @@ h1 { font-size: 16px; font-weight: 500; }
 .seq.big a::before { content: ""; height: 16px; border: 1px solid var(--ink); border-radius: 2px; }
 .seq.big a.done::before { background: var(--ink); }
 .seq.big a.now::before { background: var(--orange); height: 24px; }
-.tools { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px; }
+.tools { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
 .tools .btn { min-height: 52px; }
 .foot { flex: none; font-size: 12px; line-height: 1.4; color: var(--mid); padding-bottom: 10px; }
 
@@ -152,8 +152,12 @@ h1 { font-size: 16px; font-weight: 500; }
 .bars span { font-size: 13px; } .bars select { display: block; width: 100%; height: 56px; font: 500 18px "DM Mono", monospace; text-align: center; color: var(--ink); background: var(--white); border: 1px solid var(--ink); border-radius: 6px; }
 .bars .cur select { background: var(--orange); }
 
+.roll { position: relative; height: 56px; margin-top: 10px; background: var(--white); border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.roll i { position: absolute; height: 12%; min-width: 3px; background: var(--ink); } .roll .cur { background: var(--orange); }
+@media (orientation: portrait) { .lessons.songs { grid-template-rows: repeat(4, minmax(0, 104px)); } }
+
 /* Alles passt auf einen Bildschirm: app.js erhöht data-fit, bis nichts mehr übersteht */
-.is-shape, .is-arp, .is-rec, .is-studio, .is-listen { --keys: 150px; }
+.is-shape, .is-arp, .is-rec, .is-studio, .is-listen, .is-band, .is-ear { --keys: 150px; }
 .is-free { --keys: clamp(120px, 40dvh, 320px); }
 #app:has(.is-rec, .is-studio.with-keys) { --cell: 30px; }
 #app:has(.is-rec, .is-studio.with-keys) .lane { display: block; } #app:has(.is-rec, .is-studio.with-keys) .lane > span { display: none; }
@@ -172,7 +176,7 @@ h1 { font-size: 16px; font-weight: 500; }
 /* Handy quer */
 @media (orientation: landscape) and (max-height: 500px) {
   :root { --keys: 124px; --cell: 36px; }
-  .is-shape, .is-arp, .is-rec, .is-studio, .is-listen { --keys: 104px; } .is-free { --keys: 40dvh; }
+  .is-shape, .is-arp, .is-rec, .is-studio, .is-listen, .is-band, .is-ear { --keys: 104px; } .is-free { --keys: 40dvh; }
   .btn, #tools .btn { min-height: 44px; }
   .lessons { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, 1fr); column-gap: 16px; }
   .lessons li > a { grid-template: auto auto / 1fr; gap: 4px; align-content: center; } .lessons b { font-size: 44px; } .lessons h2 { font-size: 14px; }
@@ -196,17 +200,18 @@ h1 { font-size: 16px; font-weight: 500; }
   .dock > .kbd { grid-column: 1 / 5; grid-row: 4; padding: 0; }
   .dock > .sounds { grid-column: 1 / 5; grid-row: 3; margin: 0; max-width: none; } .dock .sounds button { min-height: 36px; }
   .dock > #tools { grid-column: 1 / 5; grid-row: 2; margin: 0; }
-  .is-grid > .say, .is-studio > .say, .is-listen > .say, .is-rec > .say { grid-column: 2 / 3; }
-  .dock:is(.is-grid, .is-studio, .is-listen, .is-rec) > .say { font-size: 12px; line-height: 1.2; padding: 0 10px; }
-  .is-grid > #tools, .is-studio > #tools, .is-listen > #tools, .is-rec > #tools { grid-area: 1 / 3; display: grid; grid-auto-flow: column; min-width: 130px; } .transport { margin: 0; } .transport .btn { padding-inline: 14px; }
-  .is-rec .slider { padding-top: 2px; font-size: 12px; min-width: 150px; } .is-rec .slider input { height: 26px; }
+  .is-grid > .say, .is-studio > .say, .is-listen > .say, .is-rec > .say, .is-band > .say, .is-ear > .say { grid-column: 2 / 3; }
+  .dock:is(.is-grid, .is-studio, .is-listen, .is-rec, .is-band, .is-ear) > .say { font-size: 12px; line-height: 1.2; padding: 0 10px; }
+  .is-grid > #tools, .is-studio > #tools, .is-listen > #tools, .is-rec > #tools, .is-band > #tools, .is-ear > #tools { grid-area: 1 / 3; display: grid; grid-auto-flow: column; min-width: 130px; } .transport { margin: 0; } .transport .btn { padding-inline: 14px; }
+  .dock:is(.is-rec, .is-band) .slider { padding-top: 2px; font-size: 12px; min-width: 150px; } .dock:is(.is-rec, .is-band) .slider input { height: 26px; }
   .modes { grid-template-columns: repeat(7, 1fr); } .modes button, .toggle { min-height: 38px; }
   .is-arp .ctls .slider, .is-shape .slider { padding: 2px 8px 0; font-size: 12px; } .is-arp .slider input, .is-shape .slider input { height: 26px; }
   .is-shape .ctls { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .kbd:has(.oct) { display: grid; grid-template-columns: 104px 1fr; gap: 8px; } .oct { grid-template-columns: 1fr; gap: 4px; margin: 0; align-content: center; } .oct output { order: -1; line-height: 1; } .oct button { min-height: 38px; }
   #view .bars { margin-top: 6px; } .bars label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; margin: 0; } .bars select { height: 34px; min-height: 0; margin: 0; padding-block: 0; }
+  .roll { height: 28px; margin-top: 6px; } .songs + .foot { display: block; }
   .mutes { grid-template-columns: repeat(4, 1fr); margin-top: 8px; max-width: none; } .mutes .toggle { min-height: 44px; } #view .sounds { margin-top: 8px; } #view > .slider { margin-top: 8px; }
   [data-fit]:not([data-fit="0"]) .step h2 { font-size: 16px; margin: 0; } [data-fit]:not([data-fit="0"]) .step > p { font-size: 14px; margin-top: 2px; }
   [data-fit="2"] .dock { --keys: 96px; } [data-fit="3"] .dock { --keys: 84px; } [data-fit="2"] { --cell: 30px; } [data-fit="3"] { --cell: 24px; }
-  [data-fit="3"] .btn, [data-fit="3"] #tools .btn { min-height: 38px; } [data-fit="3"] .dock > .say { height: 42px; } [data-fit="3"] .step > p { font-size: 13px; line-height: 1.3; } [data-fit="3"] .checks label { min-height: 38px; }
+  [data-fit="3"] .roll { height: 22px; margin-top: 4px; } [data-fit="3"] .btn, [data-fit="3"] #tools .btn { min-height: 38px; } [data-fit="3"] .dock > .say { height: 42px; } [data-fit="3"] .step > p { font-size: 13px; line-height: 1.3; } [data-fit="3"] .checks label { min-height: 38px; }
 }

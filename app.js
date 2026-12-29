@@ -9,10 +9,12 @@ import lesson04 from "./lesson04.js";
 import lesson05 from "./lesson05.js";
 import lesson06 from "./lesson06.js";
 import lesson07 from "./lesson07.js";
+import SONGS from "./songs.js";
 
 const LESSONS = [lesson01, lesson02, lesson03, lesson04, lesson05, lesson06, lesson07];
 const app = document.getElementById("app");
 const two = (n) => String(n).padStart(2, "0");
+const isSong = (l) => SONGS.includes(l), start = (l) => (isSong(l) ? "#/songs" : "#/");
 
 /* ---------- Fortschritt: { "1": { done: [0, 1, …], at: 3 } } ---------- */
 const KEY = "fm1-companion";
@@ -36,17 +38,23 @@ const squares = (lesson, current = -1, tag = "i") => lesson.steps.map((s, i) => 
 }).join("");
 
 /* ---------- Startseite ---------- */
-function home() {
-  const rows = LESSONS.map((l) => {
-    const p = of(l.id), all = p.done.length === l.steps.length;
-    return `<li><a href="#/${l.id}/${(all ? 0 : p.at) + 1}"><b>${two(l.id)}</b><div><h2>${l.title}</h2>
-      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : `${l.minutes} min, los geht’s`}</p>
+const rows = (list) => list.map((l) => {
+  const p = of(l.id), all = p.done.length === l.steps.length;
+  return `<li><a href="#/${l.id}/${(all ? 0 : p.at) + 1}"><b>${two(l.id)}</b><div><h2>${l.title}</h2>
+      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : isSong(l) ? `${l.artist}, ${l.bpm} bpm` : `${l.minutes} min, los geht’s`}</p>
       <div class="seq">${squares(l)}</div></div></a></li>`;
-  }).join("");
+}).join("");
+function home() {
   app.innerHTML = `<header><h1>fm-1 companion</h1>${midiButton()}</header>
-    <ol class="lessons">${rows}</ol>
-    <nav class="tools"><a class="btn" href="#/frei">frei spielen</a><a class="btn" href="test.html">emulator + midi-test</a></nav>
+    <ol class="lessons">${rows(LESSONS)}</ol>
+    <nav class="tools"><a class="btn accent" href="#/songs">songs</a><a class="btn" href="#/frei">frei spielen</a><a class="btn" href="test.html">emulator, midi</a></nav>
     <p class="foot">Inoffizielle Lern-App, nicht von M-VAVE. Dein Fortschritt bleibt auf diesem Gerät.</p>`;
+}
+
+function songs() {
+  app.innerHTML = `<header><a class="back" href="#/">← zurück</a>${midiButton()}</header>
+    <ol class="lessons songs">${rows(SONGS)}</ol>
+    <p class="foot">Zum Üben vereinfacht: Tempo, Akkorde und ein Beat im Stil des Songs. Die Melodien findest du selbst nach Gehör. Akkorde und Tempo nach hooktheory.com. Keine Verbindung zu den Künstlern.</p>`;
 }
 
 const soundRow = () => `<div class="sounds" role="group" aria-label="Übungssound">${SOUNDS.map((s) =>
@@ -77,7 +85,7 @@ function lessonStep(lesson, at) {
   p.at = at; save();
   const needsKeys = WITH_KEYS.includes(s.type) || !!s.keys, sounds = s.type === "sounds" || s.sounds, task = s.type !== "info";
   const wasDone = p.done.includes(at);
-  app.innerHTML = `<header><a class="back" href="#/">← lektionen</a>${midiButton()}</header>
+  app.innerHTML = `<header><a class="back" href="${start(lesson)}">← ${isSong(lesson) ? "songs" : "lektionen"}</a>${midiButton()}</header>
     <nav class="seq big" aria-label="Schritte">${squares(lesson, at, "a")}</nav>
     <main class="step"><p class="num"><b>${two(lesson.id)}</b><span>schritt ${at + 1} von ${lesson.steps.length}</span></p>
       <h2>${s.title}</h2>${(s.text || []).map((t) => `<p>${t.replaceAll("FM-1", '<span class="nb">FM-1</span>')}</p>`).join("")}
@@ -85,7 +93,7 @@ function lessonStep(lesson, at) {
       ${s.type === "check" ? `<ul class="checks">${s.tasks.map((t) => `<li><label><input type="checkbox" ${wasDone ? "checked" : ""}><span>${t}</span></label></li>`).join("")}</ul>` : ""}
       <div id="view"></div></main>
     <div class="dock ${needsKeys ? "with-keys" : ""} is-${s.type}">${task ? '<p class="say" id="say" role="status"></p>' : ""}${sounds ? soundRow() : ""}<div id="tools"></div>${needsKeys ? '<div id="kbd"></div>' : ""}
-      <div class="row">${at ? `<a class="btn" href="#/${lesson.id}/${at}">zurück</a>` : '<a class="btn" href="#/">zurück</a>'}
+      <div class="row">${at ? `<a class="btn" href="#/${lesson.id}/${at}">zurück</a>` : `<a class="btn" href="${start(lesson)}">zurück</a>`}
       <button type="button" class="btn ${wasDone || !task ? "accent" : ""}" data-act="next">${last ? "fertig" : wasDone || !task ? "weiter" : "abhaken"}</button></div></div>`;
 
   const markDone = () => {
@@ -97,9 +105,9 @@ function lessonStep(lesson, at) {
     const b = app.querySelector("[data-act=next]");
     b.classList.add("accent"); if (!last) b.textContent = "weiter";
   };
-  next = () => { markDone(); location.hash = last ? "#/" : `#/${lesson.id}/${at + 2}`; };
+  next = () => { markDone(); location.hash = last ? start(lesson) : `#/${lesson.id}/${at + 2}`; };
   if (needsKeys) mountKeyboard({ octaves: s.type === "octave" });
-  cleanup = EXERCISES[s.type]?.(s, { app, keyboard, say, finish, pickSound, lesson: two(lesson.id),
+  cleanup = EXERCISES[s.type]?.(s, { app, keyboard, say, finish, pickSound, lesson: isSong(lesson) ? "Song" : `Lektion ${two(lesson.id)}`,
     view: document.getElementById("view"), tools: document.getElementById("tools") }) || null;
 }
 let next = () => {}, cleanup = null;
@@ -127,8 +135,9 @@ function route() {
   cleanup?.(); cleanup = null;
   keyboard?.destroy(); keyboard = null;
   resetShape();
-  const [, a, b] = location.hash.split("/"), lesson = LESSONS.find((l) => String(l.id) === a);
+  const [, a, b] = location.hash.split("/"), lesson = [...LESSONS, ...SONGS].find((l) => String(l.id) === a);
   if (lesson) lessonStep(lesson, Math.max(0, Math.min(lesson.steps.length - 1, (parseInt(b, 10) || 1) - 1)));
+  else if (a === "songs") songs();
   else if (a === "frei") free();
   else home();
   fit();
