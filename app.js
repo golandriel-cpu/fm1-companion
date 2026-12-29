@@ -20,7 +20,7 @@ const isSong = (l) => SONGS.includes(l), start = (l) => (isSong(l) ? "#/songs" :
 const KEY = "fm1-companion";
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* dann eben ohne */ }
-const of = (id) => (progress[id] ||= { done: [], at: 0 });
+const of = ({ id, key = id }) => (progress[key] ||= { done: [], at: 0 });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch { /* privater Modus */ } };
 
 let keyboard = null;
@@ -32,16 +32,16 @@ const midiButton = () => `<button type="button" class="midi" data-act="midi" dat
 midi.onchange = () => { const b = document.querySelector(".midi"); if (b) b.outerHTML = midiButton(); };
 
 const squares = (lesson, current = -1, tag = "i") => lesson.steps.map((s, i) => {
-  const done = of(lesson.id).done.includes(i), cls = `${done ? "done" : ""}${i === current ? " now" : ""}`;
+  const done = of(lesson).done.includes(i), cls = `${done ? "done" : ""}${i === current ? " now" : ""}`;
   return tag === "i" ? `<i class="${cls}"></i>`
     : `<a class="${cls}" href="#/${lesson.id}/${i + 1}" aria-label="Schritt ${i + 1}: ${s.title}${done ? ", erledigt" : ""}" ${i === current ? 'aria-current="step"' : ""}></a>`;
 }).join("");
 
 /* ---------- Startseite ---------- */
 const rows = (list) => list.map((l) => {
-  const p = of(l.id), all = p.done.length === l.steps.length;
+  const p = of(l), all = p.done.length === l.steps.length;
   return `<li><a href="#/${l.id}/${(all ? 0 : p.at) + 1}"><b>${two(l.id)}</b><div><h2>${l.title}</h2>
-      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : isSong(l) ? `${l.artist}, ${l.bpm} bpm` : `${l.minutes} min, los geht’s`}</p>
+      <p>${all ? "geschafft, nochmal?" : p.done.length ? `weiter bei schritt ${p.at + 1}` : isSong(l) ? `${l.artist}, ${l.note || `${l.bpm} bpm`}` : `${l.minutes} min, los geht’s`}</p>
       <div class="seq">${squares(l)}</div></div></a></li>`;
 }).join("");
 function home() {
@@ -81,7 +81,7 @@ function say(text, kind = "") {
 }
 
 function lessonStep(lesson, at) {
-  const s = lesson.steps[at], p = of(lesson.id), last = at === lesson.steps.length - 1;
+  const s = lesson.steps[at], p = of(lesson), last = at === lesson.steps.length - 1;
   p.at = at; save();
   const needsKeys = WITH_KEYS.includes(s.type) || !!s.keys, sounds = s.type === "sounds" || s.sounds, task = s.type !== "info";
   const wasDone = p.done.includes(at);
@@ -106,8 +106,8 @@ function lessonStep(lesson, at) {
     b.classList.add("accent"); if (!last) b.textContent = "weiter";
   };
   next = () => { markDone(); location.hash = last ? start(lesson) : `#/${lesson.id}/${at + 2}`; };
-  if (needsKeys) mountKeyboard({ octaves: s.type === "octave" });
-  cleanup = EXERCISES[s.type]?.(s, { app, keyboard, say, finish, pickSound, lesson: isSong(lesson) ? "Alles" : `Lektion ${two(lesson.id)}`, song: isSong(lesson) ? lesson.id : null, steps: lesson.steps,
+  if (needsKeys) mountKeyboard({ octaves: s.type === "octave", narrow: s.type === "video" });
+  cleanup = EXERCISES[s.type]?.(s, { app, keyboard: needsKeys ? keyboard : null, say, finish, pickSound, lesson: isSong(lesson) ? "Alles" : `Lektion ${two(lesson.id)}`, song: isSong(lesson) ? lesson.id : null, steps: lesson.steps,
     view: document.getElementById("view"), tools: document.getElementById("tools") }) || null;
 }
 let next = () => {}, cleanup = null;

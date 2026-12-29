@@ -103,10 +103,13 @@ export function noteAt(note, t, length, id = sound.id, level = 1, dry = false) {
   endVoice(v, t + length);
   scheduled.add(v); v.carrier.onended = () => scheduled.delete(v);
 }
-export function drumAt(kind, t) {
+export function drumAt(kind, t, level = 1) {
   audio();
-  const amp = new GainNode(ctx, { gain: 0 }), long = { kick: 0.28, snare: 0.18, hat: 0.05, click: 0.03 }[kind];
-  amp.gain.setValueAtTime({ kick: 0.9, snare: 0.45, hat: 0.22, click: 0.4 }[kind], t);
+  const amp = new GainNode(ctx, { gain: 0 }), long = { kick: 0.28, snare: 0.18, hat: 0.05, open: 0.16, clap: 0.2, click: 0.03 }[kind];
+  const peak = level * { kick: 0.9, snare: 0.45, hat: 0.22, open: 0.2, clap: 0.7, click: 0.4 }[kind];
+  // Klatschen: drei kurze Schläge dicht hintereinander, dann der Ausklang
+  if (kind === "clap") for (const d of [0, 0.011, 0.022]) { amp.gain.setValueAtTime(peak, t + d); amp.gain.exponentialRampToValueAtTime(peak * 0.2, t + d + 0.01); }
+  amp.gain.setValueAtTime(peak, t + (kind === "clap" ? 0.033 : 0));
   amp.gain.exponentialRampToValueAtTime(0.001, t + long);
   let src;
   if (kind === "kick" || kind === "click") {
@@ -115,7 +118,7 @@ export function drumAt(kind, t) {
     src.connect(amp);
   } else {
     src = new AudioBufferSourceNode(ctx, { buffer: noise });
-    src.connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: kind === "hat" ? 7000 : 1400 })).connect(amp);
+    src.connect(new BiquadFilterNode(ctx, kind === "clap" ? { type: "bandpass", frequency: 1500, Q: 1.2 } : { type: "highpass", frequency: kind === "snare" ? 1400 : 7000 })).connect(amp);
   }
   amp.connect(fx.out);
   src.start(t); src.stop(t + long + 0.05);

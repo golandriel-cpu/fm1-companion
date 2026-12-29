@@ -162,8 +162,13 @@ h1 { font-size: 16px; font-weight: 500; }
 .layers > * > :last-child { font-size: 13px; color: var(--mid); } .layers a > :last-child { color: var(--ink); text-decoration: underline; } .layers a { text-decoration: none; }
 .layers .now { background: var(--orange); } .layers .now > :last-child { color: var(--ink); }
 
+.video { margin-top: 10px; aspect-ratio: 16 / 9; background: var(--ink); border-radius: 6px; overflow: hidden; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video button { width: 100%; height: 100%; background: none; border: 0; color: var(--white); font-size: 18px; } .video small { display: block; margin-top: 6px; font-size: 13px; }
+.out { display: inline-block; font-size: 13px; padding: 4px 0; }
+
 /* Alles passt auf einen Bildschirm: app.js erhöht data-fit, bis nichts mehr übersteht */
-.is-shape, .is-arp, .is-rec, .is-studio, .is-listen, .is-band, .is-ear { --keys: 150px; }
+.is-shape, .is-arp, .is-rec, .is-studio, .is-listen, .is-band, .is-ear, .is-video { --keys: 150px; }
 .is-free { --keys: clamp(120px, 40dvh, 320px); }
 #app:has(.is-rec, .is-studio.with-keys) { --cell: 30px; }
 #app:has(.is-rec, .is-studio.with-keys) .lane { display: block; } #app:has(.is-rec, .is-studio.with-keys) .lane > span { display: none; }
@@ -206,15 +211,20 @@ h1 { font-size: 16px; font-weight: 500; }
   .dock > .kbd { grid-column: 1 / 5; grid-row: 4; padding: 0; }
   .dock > .sounds { grid-column: 1 / 5; grid-row: 3; margin: 0; max-width: none; } .dock .sounds button { min-height: 36px; }
   .dock > #tools { grid-column: 1 / 5; grid-row: 2; margin: 0; }
-  .is-grid > .say, .is-studio > .say, .is-listen > .say, .is-rec > .say, .is-band > .say, .is-ear > .say, .is-final > .say { grid-column: 2 / 3; }
-  .dock:is(.is-grid, .is-studio, .is-listen, .is-rec, .is-band, .is-ear, .is-final) > .say { font-size: 12px; line-height: 1.2; padding: 0 10px; }
-  .is-grid > #tools, .is-studio > #tools, .is-listen > #tools, .is-rec > #tools, .is-band > #tools, .is-ear > #tools, .is-final > #tools { grid-area: 1 / 3; display: grid; grid-auto-flow: column; min-width: 130px; } .transport { margin: 0; } .transport .btn { padding-inline: 14px; }
+  .is-grid > .say, .is-studio > .say, .is-listen > .say, .is-rec > .say, .is-band > .say, .is-ear > .say, .is-final > .say, .is-pulse > .say, .is-take > .say { grid-column: 2 / 3; }
+  .dock:is(.is-grid, .is-studio, .is-listen, .is-rec, .is-band, .is-ear, .is-final, .is-pulse, .is-take) > .say { font-size: 12px; line-height: 1.2; padding: 0 10px; }
+  .is-grid > #tools, .is-studio > #tools, .is-listen > #tools, .is-rec > #tools, .is-band > #tools, .is-ear > #tools, .is-final > #tools, .is-pulse > #tools, .is-take > #tools { grid-area: 1 / 3; display: grid; grid-auto-flow: column; min-width: 130px; } .transport { margin: 0; } .transport .btn { padding-inline: 14px; }
   .dock:is(.is-rec, .is-band) .slider { padding-top: 2px; font-size: 12px; min-width: 150px; } .dock:is(.is-rec, .is-band) .slider input { height: 26px; }
   .modes { grid-template-columns: repeat(7, 1fr); } .modes button, .toggle { min-height: 38px; }
   .is-arp .ctls .slider, .is-shape .slider { padding: 2px 8px 0; font-size: 12px; } .is-arp .slider input, .is-shape .slider input { height: 26px; }
   .is-shape .ctls { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .kbd:has(.oct) { display: grid; grid-template-columns: 104px 1fr; gap: 8px; } .oct { grid-template-columns: 1fr; gap: 4px; margin: 0; align-content: center; } .oct output { order: -1; line-height: 1; } .oct button { min-height: 38px; }
   #view .bars { margin-top: 6px; } .bars label { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; margin: 0; } .bars select { height: 34px; min-height: 0; margin: 0; padding-block: 0; }
+  /* Video links, Bedienung rechts */
+  #app:has(.dock.is-video) { grid-template: 44px minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr) auto; }
+  #app:has(.dock.is-video) .step { grid-area: 2 / 1; } #app:has(.dock.is-video) .dock { grid-area: 2 / 2 / 3 / 4; display: block; align-self: end; }
+  .is-video > .say { height: 48px; margin-bottom: 8px; } .dock.is-video .row { display: grid; padding: 8px 0 4px; } .dock.is-video .row > * { grid-area: auto; } .is-video .map { display: none; } #app:has(.dock.is-video.with-keys) .step > p { display: none; }
+  .is-video { --keys: 124px; } .video { margin-top: 6px; }
   .layers { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; margin-top: 6px; } .layers > * { min-height: 40px; }
   .roll { height: 28px; margin-top: 6px; } .songs + .foot { display: block; }
   .mutes { grid-template-columns: repeat(4, 1fr); margin-top: 8px; max-width: none; } .mutes .toggle { min-height: 44px; } #view .sounds { margin-top: 8px; } #view > .slider { margin-top: 8px; }

@@ -8,7 +8,7 @@ const WINDOW = 9;
 const LED = ["", "slow", "fast", "solid"];   // Handbuch: aus bei 0, blinkt langsam bei 1, schnell bei 2, leuchtet bei 3
 
 export class Keyboard {
-  constructor(root, { octaves = false } = {}) {
+  constructor(root, { octaves = false, narrow = false } = {}) {
     this.root = root; this.first = 3; this.octave = 0; this.marks = new Map(); this.names = false;
     this.onnote = null; this.onoctave = null; this.onheld = null; this.silent = false; this.midiDown = new Set(); this.held = new Map(); this.octDown = new Set();
     root.className = "kbd";
@@ -19,7 +19,7 @@ export class Keyboard {
     this.map.innerHTML = this.layout(0, LOWER.length, "i");
     this.map.insertAdjacentHTML("beforeend", '<b class="view"></b>');
     const wide = matchMedia("(min-width: 700px)");
-    this.count = () => (wide.matches ? LOWER.length : WINDOW);
+    this.count = () => (wide.matches && !narrow ? LOWER.length : WINDOW);
     wide.addEventListener("change", () => this.root.isConnected && this.draw());
     this.map.onpointerdown = (e) => { this.map.setPointerCapture(e.pointerId); this.pan(e); };
     this.map.onpointermove = (e) => { if (e.buttons) this.pan(e); };

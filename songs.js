@@ -11,7 +11,9 @@ const last = (task) => ({ type: "check", title: "am fm-1", tasks: ["Einen ähnli
 // Der letzte Schritt spielt alles zusammen; end ist der Akkord, auf dem der Song schließt
 const song = (end) => ({ type: "final", title: "dein fertiger song", end, text: ["Alles, was du hier gemacht hast, in einem Stück. Schicht für Schicht kommt dazu."] });
 
-const dare = [["G5", [55, 62], 43], ["B-Dur", [58, 62, 65], 46]];
+// DARE pendelt nach Hooktheory zwischen G und B: viermal G, zweimal B, zweimal G
+const DARE = { 67: { root: 43, notes: [55, 62, 67] }, 70: { root: 46, notes: [58, 65, 70] } };
+const DARE_PARTS = [[67, 4], [70, 2], [67, 2]];
 const pretend = [["D-Dur", [62, 66, 69], 50], ["A-Dur", [57, 61, 64], 45], ["G-Dur", [55, 59, 62], 43], ["A-Dur", [57, 61, 64], 45]];
 const partyEasy = [["F-Dur", [53, 57, 60], 53], ["G-Dur", [55, 59, 62], 55], ["a-Moll", [57, 60, 64], 45], ["C-Dur", [60, 64, 67], 48]];
 const party = [["Ges-Dur", [54, 58, 61], 54], ["As-Dur", [56, 60, 63], 56], ["b-Moll", [58, 61, 65], 46], ["Des-Dur", [56, 61, 65], 49]];
@@ -27,19 +29,14 @@ const SOFT = { kick: [0, 6, 8], snare: [4, 12], hat: [0, 4, 8, 12] };
 const SIX = { steps: 12, div: 2, rows: { kick: [0, 4, 8], snare: [2, 6, 10], hat: [1, 3, 5, 7, 9, 11] } };
 
 export default [
-  { id: "s1", title: "dare", artist: "gorillaz", minutes: 12, bpm: 120, steps: [
-    { type: "info", title: "dare", text: ["Gorillaz, 2005. Ein Tanzstück mit 120 BPM, das fast nur zwischen zwei Akkorden pendelt. Deshalb ist es der leichteste Einstieg.",
-      "Das Spannende passiert im Rhythmus und im Sound. Die Akkorde sind hier zum Üben vereinfacht."] },
-    { type: "tap", title: "der puls", bpm: 120, beats: 16, text: ["120 BPM sind genau zwei Schläge pro Sekunde. Hör vier Schläge zu, dann tippe mit."] },
-    { type: "grid", title: "vier auf den boden", bpm: 120, rows: FLOOR, text: ["Die kick kommt auf jeden Schlag, die hat dazwischen. So ein Beat trägt sehr viel Tanzmusik."] },
-    { type: "chord", title: "zwei griffe", chords: dare, hints: true, text: ["G5 hat nur zwei Töne, G und D. Er klingt weder nach Dur noch nach Moll.", "B-Dur beginnt auf dem Ais. Diese Taste heißt auch B."] },
-    { type: "chord", title: "ohne markierung", chords: [...dare, ...dare], text: ["Das D gehört zu beiden Griffen. Dieser Finger kann liegen bleiben."] },
-    { type: "band", title: "mit band", goal: "follow", bpm: 120, start: 80, bars: 2, rows: FLOOR, chords: dare, text: ["Die Band läuft langsam los. Wechsle mit dem orangen Feld. Klappt es, geh auf 120 BPM."] },
-    { type: "band", title: "drüber spielen", goal: "jam", bpm: 120, start: 120, bars: 2, rows: FLOOR, chords: dare, scale: [55, 58, 60, 62, 65, 67, 70, 72], sound: "bass", text: ["Jetzt spielt die Band die Akkorde. Erfinde kurze Bassfiguren mit den markierten Tasten."] },
-    { type: "shape", title: "ein knackiger bass", sound: "bass", controls: ["decay", "sustain", "cutoff", "drive"], need: ["sustain", "cutoff", "drive"], text: ["Stell sustain fast auf 0, cutoff auf etwa 1500 hz und gib etwas gain dazu."] },
-    { type: "ear", title: "nach gehör", id: "dare", sound: "bass", scale: [55, 58, 60, 62, 65, 67], text: [EAR, PRIVATE] },
-    last("Einen Beat mit 120 BPM dazu laufen lassen"),
-    song(0),
+  // Neues, leichtes Muster. key: eigener Fortschritt, weil die Schritte andere sind als früher
+  { id: "s1", key: "s1-leicht", title: "dare", artist: "gorillaz", note: "neu: ein finger genügt", minutes: 6, bpm: 120, steps: [
+    { type: "video", title: "hör rein", video: "uAOR6ib95kQ", name: "Gorillaz - DARE (Official Video)", text: ["Hör dir den Song an und wippe mit. Mehr musst du hier nicht tun."] },
+    { type: "pulse", title: "eine taste", bpm: 90, keys: DARE, parts: [[67, 4]], text: ["Ein Finger, eine Taste: Drück das blaue G auf jeden Schlag. Die App macht den Rest."] },
+    { type: "pulse", title: "zwei tasten", bpm: 90, keys: DARE, parts: DARE_PARTS, text: ["Jetzt wechselt das blaue Licht einmal zum Ais und zurück. Geh einfach mit."] },
+    { type: "pulse", title: "im tempo des songs", bpm: 120, keys: DARE, parts: DARE_PARTS, record: true, text: ["Dasselbe in echtem Tempo. Diese Runde nimmt die App auf."] },
+    { type: "video", keys: DARE, title: "mit dem original", video: "uAOR6ib95kQ", name: "Gorillaz - DARE (Official Video)", text: ["Spiel G. Klingt es schief, nimm Ais."] },
+    { type: "take", title: "dein fertiger song", text: ["Deine Runde aus Schritt 4 mit Beat und Bass."] },
   ] },
   { id: "s2", title: "time to pretend", artist: "mgmt", minutes: 13, bpm: 101, steps: [
     { type: "info", title: "time to pretend", text: ["MGMT, D-Dur, etwa 101 BPM. Der Song lebt von einem hellen Synthesizer, der sich ständig wiederholt.",
