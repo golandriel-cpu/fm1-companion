@@ -138,13 +138,14 @@ h1 { font-size: 16px; font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .chips b { font-weight: 400; font-size: 14px; padding: 4px 10px; border: 1px solid var(--ink); border-radius: 4px; }
 .chips .done { background: var(--ink); color: var(--white); } .chips .now { background: var(--orange); }
-.beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 20px 0 12px; max-width: 480px; }
+.beats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 20px 0 12px; max-width: 480px; }
 .beats i { height: 32px; border: 1px solid var(--ink); border-radius: 4px; } .beats .cur { background: var(--orange); }
 .tap { width: 100%; max-width: 480px; min-height: 180px; font-size: 22px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lane { margin-top: 10px; display: grid; grid-template-columns: 52px 1fr; align-items: center; } .lane > span { font-size: 13px; }
 .cells { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .cells button { height: var(--cell); min-width: 0; padding: 0; font-size: 13px; background: var(--white); border: 1px solid var(--ink); border-radius: 4px; }
 .cells button:nth-child(4n+1) { border-left-width: 4px; }
+.cells.six { grid-template-columns: repeat(6, 1fr); } .cells.six button:nth-child(2n+1) { border-left-width: 4px; } .cells.six button:nth-child(2n) { border-left-width: 1px; }
 .cells [aria-pressed="true"] { background: var(--ink); color: var(--white); }
 .cells .cur { background: var(--orange); color: var(--ink); }
 .cells .cur[aria-pressed="true"] { box-shadow: inset 0 0 0 5px var(--ink); color: var(--ink); }
@@ -154,7 +155,7 @@ h1 { font-size: 16px; font-weight: 500; }
 
 .roll { position: relative; height: 56px; margin-top: 10px; background: var(--white); border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .roll i { position: absolute; height: 12%; min-width: 3px; background: var(--ink); } .roll .cur { background: var(--orange); }
-@media (orientation: portrait) { .lessons.songs { grid-template-rows: repeat(4, minmax(0, 104px)); } }
+@media (orientation: portrait) { .lessons.songs { grid-template-rows: repeat(8, minmax(0, 104px)); } .songs b { font-size: 52px; } .songs + .foot { padding-top: 8px; } }
 
 /* Alles passt auf einen Bildschirm: app.js erhöht data-fit, bis nichts mehr übersteht */
 .is-shape, .is-arp, .is-rec, .is-studio, .is-listen, .is-band, .is-ear { --keys: 150px; }
@@ -171,7 +172,7 @@ h1 { font-size: 16px; font-weight: 500; }
 [data-fit="3"] .btn, [data-fit="3"] #tools .btn { min-height: 44px; } [data-fit="3"] .slider input { height: 28px; } [data-fit="3"] .sounds button { min-height: 40px; }
 [data-fit="3"] .checks label { min-height: 44px; } [data-fit="3"] .dock > .say { height: 56px; font-size: 14px; padding-block: 6px; } [data-fit="3"] .map { height: 38px; } [data-fit="3"] .map i { height: 14px; }
 
-@media (min-width: 700px) { .cells { grid-template-columns: repeat(16, 1fr); } }
+@media (min-width: 700px) { .cells { grid-template-columns: repeat(16, 1fr); } .cells.six { grid-template-columns: repeat(12, 1fr); } }
 
 /* Handy quer */
 @media (orientation: landscape) and (max-height: 500px) {

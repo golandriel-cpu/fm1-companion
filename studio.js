@@ -10,7 +10,7 @@ function load() {
 }
 
 // Eine Reihe mit 16 Feldern: true/false zum Setzen, Notennummern als Text
-export const cells = (name, list) => `<div class="lane"><span>${name}</span><div class="cells">${list.map((v, i) =>
+export const cells = (name, list) => `<div class="lane"><span>${name}</span><div class="cells${list.length === 12 ? " six" : ""}">${list.map((v, i) =>
   `<button type="button" data-row="${name}" data-step="${i}" aria-pressed="${v !== null && v !== false}" aria-label="${name} Schritt ${i + 1}">${typeof v === "number" ? noteName(v) : ""}</button>`).join("")}</div></div>`;
 export function light(root, step) {
   for (const b of root.querySelectorAll("[data-step]")) b.classList.toggle("cur", +b.dataset.step === step);

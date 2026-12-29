@@ -118,11 +118,12 @@ export const EXERCISES = {
   },
 
   tap(s, { view, say, finish }) {
-    view.innerHTML = `<div class="beats">${"<i></i>".repeat(4)}</div><button type="button" class="btn tap">start</button>`;
+    const meter = s.meter || 4;                       // Schläge pro Takt, der erste Takt zählt vor
+    view.innerHTML = `<div class="beats">${"<i></i>".repeat(meter)}</div><button type="button" class="btn tap">start</button>`;
     const button = view.querySelector(".tap"), dots = [...view.querySelectorAll("i")], length = 60 / s.bpm;
     let times = [], hits = new Set();
-    const clock = new Clock(() => length, (i, t) => { if (i < 4 + s.beats) { times[i] = t; drumAt("click", t); } }, (i) => {
-      if (i >= 4 + s.beats) {
+    const clock = new Clock(() => length, (i, t) => { if (i < meter + s.beats) { times[i] = t; drumAt("click", t); } }, (i) => {
+      if (i >= meter + s.beats) {
         clock.stop(); button.textContent = "nochmal";
         const ok = hits.size, enough = ok >= Math.ceil(s.beats * 0.7);
         dots.forEach((d) => d.classList.remove("cur"));
@@ -130,15 +131,15 @@ export const EXERCISES = {
         else say(`${ok} von ${s.beats} getroffen. Zähl laut mit und versuch es nochmal.`, "bad");
         return;
       }
-      dots.forEach((d, k) => d.classList.toggle("cur", k === i % 4));
-      if (i < 4) say(`Zuhören: ${i + 1}`); else if (i === 4) say("Jetzt mittippen");
-      button.textContent = i < 3 ? "zuhören …" : "tippen";
+      dots.forEach((d, k) => d.classList.toggle("cur", k === i % meter));
+      if (i < meter) say(`Zuhören: ${i + 1}`); else if (i === meter) say("Jetzt mittippen");
+      button.textContent = i < meter - 1 ? "zuhören …" : "tippen";
     });
     const press = () => {
       if (!clock.running) { times = []; hits = new Set(); clock.start(); return; }
       const ctx = audio(), now = ctx.currentTime - (ctx.outputLatency || 0);
-      let best = 4;
-      for (let i = 4; i < times.length; i++) if (Math.abs(now - times[i]) < Math.abs(now - (times[best] ?? 1e9))) best = i;
+      let best = meter;
+      for (let i = meter; i < times.length; i++) if (Math.abs(now - times[i]) < Math.abs(now - (times[best] ?? 1e9))) best = i;
       const off = now - times[best];
       if (!(Math.abs(off) < length / 2)) return;          // noch im Vorzähler
       const good = Math.abs(off) <= 0.13;
@@ -240,15 +241,15 @@ export const EXERCISES = {
 
   // 16 Schritte für Schlagzeug, mit Vorgabe oder frei
   grid(s, { view, tools, say, finish }) {
-    const names = ["kick", "snare", "hat"], shown = s.free ? names : Object.keys(s.rows);
-    const data = Object.fromEntries(shown.map((n) => [n, Array.from({ length: 16 }, (_, i) => !!s.given?.includes(n) && s.rows[n].includes(i))]));
+    const size = s.steps || 16, names = ["kick", "snare", "hat"], shown = s.free ? names : Object.keys(s.rows);
+    const data = Object.fromEntries(shown.map((n) => [n, Array.from({ length: size }, (_, i) => !!s.given?.includes(n) && s.rows[n].includes(i))]));
     view.innerHTML = shown.map((n) => cells(n, data[n])).join("");
     tools.innerHTML = '<button type="button" class="btn dark">▶ play</button>';
     const button = tools.firstChild;
     const right = () => (s.free ? Object.values(data).flat().filter(Boolean).length >= 4 : shown.every((n) => data[n].every((v, i) => v === s.rows[n].includes(i))));
-    const clock = new Clock(() => 15 / (s.bpm || 100), (i, t) => { for (const n of shown) if (data[n][i % 16]) drumAt(n, t); }, (i) => {
-      light(view, i % 16);
-      if (i >= 16 && i % 16 === 0 && right()) finish(s.free ? "Dein Beat läuft im Kreis." : "Richtig gesetzt. Hör, wie es läuft.");
+    const clock = new Clock(() => 60 / (s.bpm || 100) / (s.div || 4), (i, t) => { for (const n of shown) if (data[n][i % size]) drumAt(n, t); }, (i) => {
+      light(view, i % size);
+      if (i >= size && i % size === 0 && right()) finish(s.free ? "Dein Beat läuft im Kreis." : "Richtig gesetzt. Hör, wie es läuft.");
     });
     const check = () => {
       if (s.free) return say(right() ? "Klingt nach was. Drück play und hör zu." : "Setz mindestens vier Schritte.");
@@ -359,7 +360,7 @@ export const EXERCISES = {
 
   // Mit Begleitung: „follow“ greift die Akkorde selbst, „jam“ spielt frei über die laufenden Akkorde
   band(s, { keyboard, view, tools, say, finish }) {
-    const before = currentSound(), need = s.goal === "jam" ? 12 : 4, size = 16 * s.bars;
+    const before = currentSound(), need = s.goal === "jam" ? 12 : 4, bar = s.steps || 16, div = s.div || 4, size = bar * s.bars;
     if (s.sound) setSound(s.sound);
     let bpm = s.start, now = -1, got = new Set(), hits = 0, passed = false;
     view.innerHTML = `<div class="chips">${s.chords.map(([n]) => `<b>${n}</b>`).join("")}</div>`;
@@ -371,15 +372,15 @@ export const EXERCISES = {
     const rest = () => { chips.forEach((c) => { c.className = ""; }); hint(s.goal === "jam" ? s.scale : s.chords[0][1]); };
     rest();
     // Der erste Takt zählt vor, danach kreisen die Akkorde
-    const chordAt = (i) => (i < 16 ? -1 : Math.floor((i - 16) / size));
-    const clock = new Clock(() => 15 / bpm, (i, t) => {
-      if (i < 16) { if (i % 4 === 0) drumAt("click", t); return; }
-      for (const d in s.rows) if (s.rows[d].includes(i % 16)) drumAt(d, t);
-      const [, notes, root] = s.chords[chordAt(i) % s.chords.length], at = (i - 16) % size;
-      if (at % 16 === 0) noteAt(root, t, 100 / bpm, "bass", 0.7);
-      if (s.goal === "jam" && at === 0) for (const n of notes) noteAt(n, t, (15 / bpm) * (size - 1), "orgel", 0.3);
+    const chordAt = (i) => (i < bar ? -1 : Math.floor((i - bar) / size));
+    const clock = new Clock(() => 60 / bpm / div, (i, t) => {
+      if (i < bar) { if (i % div === 0) drumAt("click", t); return; }
+      for (const d in s.rows) if (s.rows[d].includes(i % bar)) drumAt(d, t);
+      const [, notes, root] = s.chords[chordAt(i) % s.chords.length], at = (i - bar) % size;
+      if (at % bar === 0) noteAt(root, t, 100 / bpm, "bass", 0.7);
+      if (s.goal === "jam" && at === 0) for (const n of notes) noteAt(n, t, (60 / bpm / div) * (size - 1), "orgel", 0.3);
     }, (i) => {
-      if (i < 16) { if (i % 4 === 0) say(`Gleich geht’s los: ${i / 4 + 1}`); return; }
+      if (i < bar) { if (i % div === 0) say(`Gleich geht’s los: ${i / div + 1}`); return; }
       const c = chordAt(i);
       if (c === now) return;
       now = c; got.clear();

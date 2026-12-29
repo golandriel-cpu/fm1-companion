@@ -54,7 +54,7 @@ function home() {
 function songs() {
   app.innerHTML = `<header><a class="back" href="#/">← zurück</a>${midiButton()}</header>
     <ol class="lessons songs">${rows(SONGS)}</ol>
-    <p class="foot">Zum Üben vereinfacht: Tempo, Akkorde und ein Beat im Stil des Songs. Die Melodien findest du selbst nach Gehör. Akkorde und Tempo nach hooktheory.com. Keine Verbindung zu den Künstlern.</p>`;
+    <p class="foot">Zum Üben vereinfacht, ohne Originalmelodien. Akkorde und Tempo nach hooktheory.com und Wikipedia. Keine Verbindung zu den Künstlern.</p>`;
 }
 
 const soundRow = () => `<div class="sounds" role="group" aria-label="Übungssound">${SOUNDS.map((s) =>
